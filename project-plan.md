@@ -405,7 +405,7 @@ Drilling into a screen, or opening Compose as a modal on desktop, should move ke
 
 1. **Entry:** issue marked Resolved → notification to the reporter and everyone who reacted (upvoted/commented) → opens the resolved issue's detail page. Issue enters the **Resolved** section with a 14-day feedback window.
 2. **Detail page shows:** description + update log, current attempt's resolution note, proof photos, satisfaction ratings/flags so far
-3. **Rate satisfaction:** labeled chips (Poor / Fair / Good / Great / Excellent), same tap-to-select pattern as severity — not stars — + optional comment, one per member per attempt. Editability is open (see Open Items)
+3. **Rate satisfaction:** labeled chips (Poor / Fair / Good / Great / Excellent) and an optional comment. Members can edit their single rating per attempt until the feedback window ends. Recheck the reopen thresholds after an edit.
 4. **Flag "not actually fixed":** requires a reason, submitted against the current attempt
 5. **Reopen evaluation, within the 14-day window:**
    - **Minimum participation guard:** at least **4** total responses (ratings + flags combined) before evaluating anything
@@ -1019,7 +1019,7 @@ model SatisfactionRating {
   @@index([attemptId])
 }
 ```
-**Editable (`updatedAt` present) — inferred from the consistent pattern across every other rating type**, since this specific point was never explicitly decided for satisfaction the way it was for severity and poll votes. Flagged as an inference, not a previously-confirmed decision.
+**Editable during the feedback window.** Preserve `createdAt` and update `updatedAt` when the member edits their rating. Recheck the reopen thresholds after each edit.
 
 ```prisma
 model NotFixedFlag {
@@ -1052,7 +1052,7 @@ model Report {
   @@index([issueId, status])
 }
 ```
-- **Narrows (not resolves) the still-open "does the admin see who reported it" question.** `reporterId` is always stored in the schema regardless of the answer — it's needed internally anyway (the one-report-per-person constraint below, and simple data integrity). The open question is purely whether the admin-facing query *exposes* this field — a presentation-layer decision, not a storage one.
+- Keep `reporterId` for the one-report-per-person constraint. Expose the filer identity only to the filer and omit it from moderation views and audit details visible to other members or admins.
 - `@@unique([issueId, reporterId])` — one report per person per issue, permanently. Unlike `JoinRequest`, **no** conditional-uniqueness trick to allow re-reporting after a dismissal — reports are moderation tooling, not a core recurring user journey the way joining is, so this simpler rule is a reasonable MVP scope choice, not an unexamined gap.
 
 **Un-hide (confirmed addition — fixes a real gap, Hide was never reversible before now):** any admin can un-hide a previously hidden issue. This flips `Issue.isHidden` back to `false` (logged as its own `AuditLog` entry), while the original `Report` row **stays permanently `HIDDEN`** — an immutable historical record of what was originally decided, never silently erased, consistent with the audit principle. Surfaced in the product via a **"Hidden" view within the Admin Panel's Reports tab** (listing currently hidden `Issue` rows with `isHidden = true`, each with an Un-hide action) — without this, the field would exist in the schema with no way to reach it.

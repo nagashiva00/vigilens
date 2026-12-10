@@ -34,9 +34,11 @@ npm test
 npm run build
 ```
 
-The database health unit tests cover the successful and unavailable responses. The [plan’s testing section](./project-plan.md#10-testing) defines the additional real-database and browser coverage needed for release.
+Unit tests cover database health, poll and feedback thresholds, delay history, and return paths. The [plan’s testing section](./project-plan.md#10-testing) defines the additional real-database and browser coverage needed for release.
 
 Run `npx playwright install chromium` and `npm run test:e2e` with the local app running against synthetic data. The community workflow exercises separate administrator and member sessions at desktop and mobile sizes. For an isolated hosted preview, set `PLAYWRIGHT_TEST_BASE_URL` and `E2E_SEED_PASSWORD`.
+
+To test local signup and password recovery without sending real email, set `VIGILENS_TEST_OUTBOX=generated/test-outbox` before starting the dev server. Use it with a loopback `BETTER_AUTH_URL` and synthetic `@vigilens.example` accounts. Delete the outbox after testing because the local files hold active verification and recovery links.
 
 The daily Vercel job calls `/api/cron/daily` with a Bearer token from `CRON_SECRET`. Use the same method to safely retry a missed run in the intended environment.
 

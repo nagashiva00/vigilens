@@ -1,7 +1,21 @@
 import "server-only";
-import { mailEnv } from "@/lib/env";
+import { createHash } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { authEnv, mailEnv } from "@/lib/env";
 
 export async function sendAccountEmail(to: string, link: string, purpose: "verify" | "reset") {
+  const localOutbox = process.env.NODE_ENV === "development" && !process.env.VERCEL && process.env.VIGILENS_TEST_OUTBOX;
+  if (localOutbox) {
+    const origin = new URL(authEnv().BETTER_AUTH_URL);
+    if (!["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) || new URL(link).origin !== origin.origin || !to.endsWith("@vigilens.example")) {
+      throw new Error("The local email outbox accepts only synthetic Vigilens accounts on loopback.");
+    }
+    const recipient = createHash("sha256").update(to).digest("hex");
+    await mkdir(localOutbox, { recursive: true, mode: 0o700 });
+    await writeFile(join(localOutbox, `${recipient}-${purpose}.txt`), link, { mode: 0o600 });
+    return;
+  }
   const env = mailEnv();
   const verification = purpose === "verify";
   const response = await fetch("https://api.resend.com/emails", {

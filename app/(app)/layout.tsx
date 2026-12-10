@@ -7,8 +7,8 @@ import { requireUser } from "@/lib/session";
 
 const links = [
   { href: "/", name: "Home", Icon: House },
-  { href: "/communities", name: "Communities", Icon: Users },
   { href: "/explore", name: "Explore", Icon: Compass },
+  { href: "/communities", name: "Communities", Icon: Users },
   { href: "/notifications", name: "Notifications", Icon: Bell },
 ];
 

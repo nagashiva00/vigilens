@@ -2,14 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { DissolvePoll } from "@/components/dissolve-poll";
+import { CommunityIssueFeed } from "@/components/community-issue-feed";
+import { CommunityVisit } from "@/components/community-visit";
 import { ActionError } from "@/lib/errors";
 import { getCommunityView } from "@/lib/services/communities";
 import { getActivePoll } from "@/lib/services/governance";
 import { requireUser } from "@/lib/session";
 import { cancelJoinAction, joinInviteAction, joinOpenAction, requestJoinAction } from "../../actions";
 
-export default async function CommunityPage({ params }: PageProps<"/communities/[communityId]">) {
-  const [{ communityId }, user] = await Promise.all([params, requireUser()]);
+export default async function CommunityPage({ params, searchParams }: PageProps<"/communities/[communityId]">) {
+  const [{ communityId }, user, query] = await Promise.all([params, requireUser(), searchParams]);
   const view = await getCommunityView(user.id, communityId).catch((error: unknown) => {
     if (error instanceof ActionError && error.status === 404) notFound();
     throw error;
@@ -39,6 +41,7 @@ export default async function CommunityPage({ params }: PageProps<"/communities/
           <p className="mt-2 text-sm font-semibold">Archived community</p>
           {view.community.description && <p className="mt-4 whitespace-pre-wrap">{view.community.description}</p>}
         </header>
+        <CommunityIssueFeed userId={user.id} communityId={communityId} query={query} archived />
       </div>
     );
   }
@@ -59,6 +62,10 @@ export default async function CommunityPage({ params }: PageProps<"/communities/
         {community.description && <p className="mt-4 break-words whitespace-pre-wrap">{community.description}</p>}
       </header>
       {poll && <DissolvePoll communityId={communityId} poll={poll} />}
+      {membership && <>
+        <CommunityVisit communityId={communityId} />
+        <CommunityIssueFeed userId={user.id} communityId={communityId} query={query} />
+      </>}
       {!membership && (
         <div className="mt-6 max-w-md">
           {community.joinMode === "OPEN" ? (

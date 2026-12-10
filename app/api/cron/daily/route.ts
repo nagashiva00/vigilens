@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { finalizeDissolvePoll, listDuePolls } from "@/lib/services/governance";
+import { closeElapsedResolution, listExpiredResolutions, listOverdueIssues, sendDelayAlert } from "@/lib/services/issue-lifecycle";
+import { cleanExpiredUpload, expiredUploadCandidates } from "@/lib/services/uploads";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -18,16 +20,27 @@ export async function GET(request: Request) {
 
   const now = new Date();
   const stopAt = now.getTime() + 37_000;
-  const polls = await listDuePolls(now, 50);
-  let finalized = 0;
+  const [polls, resolutions, delayed, uploads] = await Promise.all([
+    listDuePolls(now, 24), listExpiredResolutions(now, 24), listOverdueIssues(now, 24), expiredUploadCandidates(now, 24),
+  ]);
+  const results = { finalized: 0, closed: 0, notified: 0, cleaned: 0 };
+  const tasks = [
+    { result: "finalized", work: polls.map(({ id, communityId }) => () => finalizeDissolvePoll(id, communityId, now)) },
+    { result: "closed", work: resolutions.map(({ id }) => () => closeElapsedResolution(id)) },
+    { result: "notified", work: delayed.map(({ id }) => () => sendDelayAlert(id)) },
+    { result: "cleaned", work: uploads.map(({ id }) => () => cleanExpiredUpload(id)) },
+  ] as const;
   let failures = 0;
-  for (const poll of polls) {
-    if (Date.now() >= stopAt) break;
-    try {
-      if (await finalizeDissolvePoll(poll.id, poll.communityId, now)) finalized++;
-    } catch {
-      failures++;
+  const length = Math.max(...tasks.map(({ work }) => work.length));
+  for (let index = 0; index < length && Date.now() < stopAt; index++) {
+    for (const { result, work } of tasks) {
+      if (!work[index] || Date.now() >= stopAt) continue;
+      try {
+        if (await work[index]()) results[result]++;
+      } catch {
+        failures++;
+      }
     }
   }
-  return Response.json({ finalized, failures }, { status: failures ? 500 : 200, headers });
+  return Response.json({ ...results, failures }, { status: failures ? 500 : 200, headers });
 }

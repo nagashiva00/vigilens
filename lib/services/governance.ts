@@ -212,9 +212,10 @@ async function settlePoll(db: Prisma.TransactionClient, poll: DissolvePoll, now:
   });
   await db.auditLog.create({
     data: {
-      communityId: poll.communityId, actorId: poll.proposedById, targetId: poll.id,
+      communityId: poll.communityId, actorId: null, targetId: poll.id,
       action: "FINALIZE_DISSOLVE",
-      reason: `${reason}. Electorate ${poll.eligibleCount}, quorum ${poll.requiredVotes}, Yes ${yes}, No ${no}.`,
+      reason,
+      details: { electorate: poll.eligibleCount, quorum: poll.requiredVotes, yes, no, status },
     },
   });
   if (memberIds.length) {

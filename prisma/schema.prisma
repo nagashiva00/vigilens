@@ -44,6 +44,21 @@ model User {
   proposedPolls        DissolvePoll[]
   pollElectorates      DissolvePollElector[]
   archiveMemberships   CommunityArchiveMember[]
+  issues               Issue[]
+  issueUpdates         IssueUpdate[]
+  issueComments        Comment[]
+  issueVotes           Upvote[]
+  severityRatings      SeverityRating[]
+  issueTransitions     IssueStatusHistory[]
+  estimateChanges      IssueDeadline[]
+  resolutions          Attempt[]
+  satisfactionRatings  SatisfactionRating[]
+  notFixedFlags        NotFixedFlag[]
+  reports              Report[]                 @relation("ReportFiler")
+  reviewedReports      Report[]                 @relation("ReportReviewer")
+  duplicateSuggestions DuplicateSuggestion[]    @relation("DuplicateSuggester")
+  reviewedDuplicates   DuplicateSuggestion[]    @relation("DuplicateReviewer")
+  uploads              MediaUpload[]
 
   @@map("user")
 }
@@ -115,6 +130,8 @@ model Community {
   auditLogs      AuditLog[]
   polls          DissolvePoll[]
   archiveReaders CommunityArchiveMember[]
+  issues         Issue[]
+  uploads        MediaUpload[]
 
   @@index([isArchived, joinMode])
 }
@@ -165,17 +182,26 @@ enum AuditAction {
   ARCHIVE_EMPTY_COMMUNITY
   PROPOSE_DISSOLVE
   FINALIZE_DISSOLVE
+  ISSUE_NOT_ACTIONABLE
+  IN_PROGRESS_ESTIMATE_REVISED
+  ISSUE_MERGED
+  HIDE_POST
+  UNHIDE_POST
+  DISMISS_REPORT
 }
 
 model AuditLog {
   id          String      @id @default(cuid())
   communityId String
   community   Community   @relation(fields: [communityId], references: [id])
-  actorId     String
-  actor       User        @relation(fields: [actorId], references: [id])
+  actorId     String?
+  actor       User?       @relation(fields: [actorId], references: [id])
   action      AuditAction
   targetId    String
   reason      String?
+  details     Json?
+  reportId    String?
+  report      Report?     @relation(fields: [reportId], references: [id])
   createdAt   DateTime    @default(now())
 
   @@index([communityId, createdAt])
@@ -189,6 +215,10 @@ enum NotificationType {
   DISSOLVE_POLL_PROPOSED
   DISSOLVE_POLL_PASSED
   DISSOLVE_POLL_FAILED
+  ISSUE_STATUS_CHANGED
+  ISSUE_REOPENED
+  ISSUE_DELAYED
+  ISSUE_MERGED
 }
 
 model Notification {
@@ -197,6 +227,8 @@ model Notification {
   user        User             @relation(fields: [userId], references: [id])
   communityId String
   community   Community        @relation(fields: [communityId], references: [id])
+  issueId     String?
+  issue       Issue?           @relation(fields: [issueId], references: [id])
   type        NotificationType
   message     String
   readAt      DateTime?
@@ -267,4 +299,321 @@ model CommunityArchiveMember {
 
   @@id([communityId, userId])
   @@index([userId])
+}
+
+enum IssueStatus {
+  OPEN
+  ACKNOWLEDGED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  NOT_ACTIONABLE
+}
+
+enum SeverityLevel {
+  MINOR
+  MODERATE
+  MAJOR
+  CRITICAL
+}
+
+model Issue {
+  id                    String                @id @default(cuid())
+  communityId           String
+  community             Community             @relation(fields: [communityId], references: [id])
+  reporterId            String
+  reporter              User                  @relation(fields: [reporterId], references: [id])
+  requestKey            String
+  description           String
+  locationText          String
+  locationLat           Float?
+  locationLng           Float?
+  status                IssueStatus           @default(OPEN)
+  notActionableReason   String?
+  isHidden              Boolean               @default(false)
+  hiddenAt              DateTime?
+  deletedAt             DateTime?
+  inProgressEstimatedAt DateTime?
+  mergedIntoId          String?
+  mergedInto            Issue?                @relation("MergedIssues", fields: [mergedIntoId], references: [id])
+  mergedIssues          Issue[]               @relation("MergedIssues")
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  media                 IssueMedia[]
+  updates               IssueUpdate[]
+  comments              Comment[]             @relation("IssueComments")
+  movedComments         Comment[]             @relation("OriginalIssue")
+  upvotes               Upvote[]
+  severityRatings       SeverityRating[]
+  statusHistory         IssueStatusHistory[]
+  attempts              Attempt[]
+  reports               Report[]
+  sourceSuggestions     DuplicateSuggestion[] @relation("DuplicateSource")
+  targetSuggestions     DuplicateSuggestion[] @relation("DuplicateTarget")
+  notifications         Notification[]
+  uploads               MediaUpload[]
+
+  @@unique([reporterId, communityId, requestKey])
+  @@index([communityId, status])
+  @@index([communityId, createdAt])
+  @@index([mergedIntoId])
+}
+
+model IssueUpdate {
+  id        String       @id @default(cuid())
+  issueId   String
+  issue     Issue        @relation(fields: [issueId], references: [id])
+  authorId  String
+  author    User         @relation(fields: [authorId], references: [id])
+  content   String
+  media     IssueMedia[]
+  createdAt DateTime     @default(now())
+
+  @@index([issueId, createdAt])
+}
+
+model Comment {
+  id            String   @id @default(cuid())
+  issueId       String
+  issue         Issue    @relation("IssueComments", fields: [issueId], references: [id])
+  originIssueId String?
+  originIssue   Issue?   @relation("OriginalIssue", fields: [originIssueId], references: [id])
+  authorId      String
+  author        User     @relation(fields: [authorId], references: [id])
+  content       String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([issueId, createdAt])
+}
+
+model Upvote {
+  id        String   @id @default(cuid())
+  issueId   String
+  issue     Issue    @relation(fields: [issueId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([issueId, userId])
+}
+
+model SeverityRating {
+  id        String        @id @default(cuid())
+  issueId   String
+  issue     Issue         @relation(fields: [issueId], references: [id])
+  userId    String
+  user      User          @relation(fields: [userId], references: [id])
+  level     SeverityLevel
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([issueId, userId])
+}
+
+model IssueStatusHistory {
+  id              String          @id @default(cuid())
+  issueId         String
+  issue           Issue           @relation(fields: [issueId], references: [id])
+  fromStatus      IssueStatus?
+  toStatus        IssueStatus
+  changedById     String?
+  changedBy       User?           @relation(fields: [changedById], references: [id])
+  changedAt       DateTime        @default(now())
+  delayNotifiedAt DateTime?
+  deadlines       IssueDeadline[]
+
+  @@index([issueId, changedAt])
+}
+
+model IssueDeadline {
+  id          String             @id @default(cuid())
+  stayId      String
+  stay        IssueStatusHistory @relation(fields: [stayId], references: [id])
+  actorId     String
+  actor       User               @relation(fields: [actorId], references: [id])
+  deadline    DateTime
+  effectiveAt DateTime
+  reason      String?
+
+  @@index([stayId, effectiveAt])
+}
+
+enum ReopenReason {
+  FLAGGED_NOT_FIXED
+  LOW_SATISFACTION
+}
+
+enum SatisfactionLevel {
+  POOR
+  FAIR
+  GOOD
+  GREAT
+  EXCELLENT
+}
+
+model Attempt {
+  id             String               @id @default(cuid())
+  issueId        String
+  issue          Issue                @relation(fields: [issueId], references: [id])
+  attemptNumber  Int
+  resolutionNote String
+  resolvedAt     DateTime
+  resolvedById   String
+  resolvedBy     User                 @relation(fields: [resolvedById], references: [id])
+  reopenedAt     DateTime?
+  reopenReason   ReopenReason?
+  media          AttemptMedia[]
+  ratings        SatisfactionRating[]
+  flags          NotFixedFlag[]
+
+  @@unique([issueId, attemptNumber])
+  @@index([resolvedAt])
+}
+
+model SatisfactionRating {
+  id        String            @id @default(cuid())
+  attemptId String
+  attempt   Attempt           @relation(fields: [attemptId], references: [id])
+  userId    String
+  user      User              @relation(fields: [userId], references: [id])
+  level     SatisfactionLevel
+  comment   String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([attemptId, userId])
+}
+
+model NotFixedFlag {
+  id        String   @id @default(cuid())
+  attemptId String
+  attempt   Attempt  @relation(fields: [attemptId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@unique([attemptId, userId])
+}
+
+enum MediaType {
+  PHOTO
+  VIDEO
+}
+
+enum UploadPurpose {
+  ISSUE
+  UPDATE
+  PROOF
+  AVATAR
+}
+
+model MediaUpload {
+  id           String        @id @default(cuid())
+  ownerId      String
+  owner        User          @relation(fields: [ownerId], references: [id])
+  communityId  String?
+  community    Community?    @relation(fields: [communityId], references: [id])
+  issueId      String?
+  issue        Issue?        @relation(fields: [issueId], references: [id])
+  draftKey     String
+  purpose      UploadPurpose
+  type         MediaType
+  publicId     String        @unique
+  format       String?
+  providerId   String?       @unique
+  bytes        Int?
+  duration     Float?
+  verifiedAt   DateTime?
+  attachedAt   DateTime?
+  expiresAt    DateTime
+  createdAt    DateTime      @default(now())
+  issueMedia   IssueMedia?
+  attemptMedia AttemptMedia?
+
+  @@index([ownerId, draftKey, expiresAt])
+  @@index([expiresAt, attachedAt])
+}
+
+model IssueMedia {
+  id            String       @id @default(cuid())
+  issueId       String
+  issue         Issue        @relation(fields: [issueId], references: [id])
+  issueUpdateId String?
+  issueUpdate   IssueUpdate? @relation(fields: [issueUpdateId], references: [id])
+  uploadId      String       @unique
+  upload        MediaUpload  @relation(fields: [uploadId], references: [id])
+  order         Int
+  createdAt     DateTime     @default(now())
+
+  @@unique([issueId, order])
+}
+
+model AttemptMedia {
+  id        String      @id @default(cuid())
+  attemptId String
+  attempt   Attempt     @relation(fields: [attemptId], references: [id])
+  uploadId  String      @unique
+  upload    MediaUpload @relation(fields: [uploadId], references: [id])
+  order     Int
+  createdAt DateTime    @default(now())
+
+  @@unique([attemptId, order])
+}
+
+enum ReportReason {
+  SPAM
+  OFFENSIVE_MALICIOUS
+  IRRELEVANT
+  UNVERIFIABLE
+}
+
+enum ReportStatus {
+  OPEN
+  HIDDEN
+  DISMISSED
+}
+
+model Report {
+  id           String       @id @default(cuid())
+  issueId      String
+  issue        Issue        @relation(fields: [issueId], references: [id])
+  reporterId   String
+  reporter     User         @relation("ReportFiler", fields: [reporterId], references: [id])
+  reason       ReportReason
+  status       ReportStatus @default(OPEN)
+  resolvedById String?
+  resolvedBy   User?        @relation("ReportReviewer", fields: [resolvedById], references: [id])
+  resolvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  auditLogs    AuditLog[]
+
+  @@unique([issueId, reporterId])
+  @@index([issueId, status])
+}
+
+enum DuplicateStatus {
+  PENDING
+  ACCEPTED
+  DISMISSED
+}
+
+model DuplicateSuggestion {
+  id            String          @id @default(cuid())
+  sourceIssueId String
+  sourceIssue   Issue           @relation("DuplicateSource", fields: [sourceIssueId], references: [id])
+  targetIssueId String
+  targetIssue   Issue           @relation("DuplicateTarget", fields: [targetIssueId], references: [id])
+  suggestedById String
+  suggestedBy   User            @relation("DuplicateSuggester", fields: [suggestedById], references: [id])
+  status        DuplicateStatus @default(PENDING)
+  decidedById   String?
+  decidedBy     User?           @relation("DuplicateReviewer", fields: [decidedById], references: [id])
+  decidedAt     DateTime?
+  createdAt     DateTime        @default(now())
+
+  @@unique([sourceIssueId, targetIssueId, suggestedById])
+  @@index([sourceIssueId, status])
+  @@index([targetIssueId])
 }

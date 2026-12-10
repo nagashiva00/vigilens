@@ -18,7 +18,7 @@ export default async function NotificationsPage() {
           {notifications.map((item) => (
             <li key={item.id} className="flex flex-wrap justify-between gap-3 rounded-xl border border-[var(--border)] bg-white p-5">
               <div>
-                <Link className="text-link text-sm" href={`/communities/${item.communityId}`}>{item.message}</Link>
+                {item.href ? <Link className="text-link text-sm" href={item.href}>{item.message}</Link> : <p className="text-sm">{item.message}</p>}
                 <time className="mt-1 block text-sm text-[var(--muted)]" dateTime={item.createdAt.toISOString()}>
                   {new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(item.createdAt)}
                 </time>

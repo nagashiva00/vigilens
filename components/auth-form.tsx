@@ -14,7 +14,7 @@ const labels = {
   reset: { title: "Choose a new password", description: "Use at least 8 characters.", submit: "Update password" },
 };
 
-export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
+export function AuthForm({ mode, token, destination = "/" }: { mode: Mode; token?: string; destination?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
@@ -47,7 +47,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       if (mode === "login") {
         const { error } = await authClient.signIn.email({ email, password });
         if (!error) {
-          router.replace("/");
+          router.replace(destination);
           router.refresh();
         } else if (error.code === "EMAIL_NOT_VERIFIED") {
           setUnverified(email);
@@ -103,7 +103,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
           disabled={pending}
           type="button"
           onClick={() => void run(async () => {
-            const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/" });
+            const { error } = await authClient.signIn.social({ provider: "google", callbackURL: destination });
             if (error) setError("Google sign-in is unavailable. Try again in a moment.");
           })}
         >Continue with Google</button>

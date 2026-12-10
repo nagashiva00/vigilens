@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { CommunityAdminSettings, CommunityMemberControls } from "@/components/community-governance";
+import { ModerationPanel } from "@/components/moderation-panel";
 import { ActionError } from "@/lib/errors";
 import { getCommunityInfo } from "@/lib/services/communities";
+import { moderationQueue } from "@/lib/services/moderation";
 import { requireUser } from "@/lib/session";
 import { reviewJoinAction, updateInviteAction } from "../../../actions";
 
@@ -13,6 +15,7 @@ export default async function CommunityInfoPage({ params }: PageProps<"/communit
     if (error instanceof ActionError && error.status === 404) notFound();
     throw error;
   });
+  const queue = info.admin ? await moderationQueue(user.id, communityId) : null;
   return (
     <div className="max-w-3xl">
       <Link className="text-link text-sm" href={`/communities/${communityId}`}>Back to community</Link>
@@ -56,6 +59,7 @@ export default async function CommunityInfoPage({ params }: PageProps<"/communit
         </section>
       )}
       <CommunityMemberControls communityId={communityId} info={info} viewerId={user.id} />
+      {queue && <ModerationPanel communityId={communityId} queue={queue} />}
     </div>
   );
 }

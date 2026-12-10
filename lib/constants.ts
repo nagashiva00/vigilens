@@ -1,3 +1,10 @@
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const DISSOLVE_POLL_DURATION_MS = 7 * DAY_MS;
 export const DISSOLVE_COOLDOWN_MS = 7 * DAY_MS;
+export const FEEDBACK_WINDOW_MS = 14 * DAY_MS;
+export const DEFAULT_DELAY_MS = 14 * DAY_MS;
+export const MAX_ISSUE_PHOTOS = 5;
+export const MAX_ISSUE_VIDEOS = 1;
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+export const MAX_VIDEO_SECONDS = 60;
