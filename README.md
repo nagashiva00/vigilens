@@ -1,0 +1,41 @@
+# Vigilens
+
+Vigilens is a web app for reporting local issues and tracking resolution within a community. The [project plan](./project-plan.md) defines the workflows and release checks. The current implementation covers the identity and community access foundation.
+
+## Local development
+
+Use Node.js 24.24.0 and npm 11.21.3. Install the locked dependencies from the repository root.
+
+```sh
+npm ci
+```
+
+Copy `.env.example` to `.env.local` and use the isolated Neon `dev` branch. Set `DATABASE_URL` to its pooled URL, `DIRECT_URL` to its direct URL, and `BETTER_AUTH_URL` to the exact local origin. Generate a unique session secret with at least 32 characters. Leave local Google credentials empty until you need to test Google sign-in. Registration and recovery email require Resend credentials and a verified sender. Hosted environments require separate session secrets, Google credentials, and mail settings.
+
+```sh
+npm run db:generate
+npm run db:migrate
+npm run dev
+```
+
+`/api/health` runs a database probe and returns HTTP 200 with `{"status":"ok"}`. If it returns 503, check the runtime database variable and connectivity. If health returns 200 but queries report missing tables, check that the direct migration connection targets the same branch and that migrations have been applied.
+
+## Synthetic data
+
+Set `SEED_DATABASE_URL` separately to the direct URL of your isolated development database. Set `VIGILENS_SEED_PASSWORD` to a development-only value of at least 12 characters and run `npm run db:seed`. The seed creates two verified synthetic accounts, `admin@vigilens.example` and `member@vigilens.example`, in Cedar Court. Both accounts use the local seed password. The seed is repeatable and refuses to run in a production environment.
+
+## Checks
+
+```sh
+npm run db:validate
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+The database health unit tests cover the successful and unavailable responses. The [plan’s testing section](./project-plan.md#10-testing) defines the additional real-database and browser coverage needed for release.
+
+## Hosted environments
+
+Use Vercel previews with isolated Neon branches and synthetic data. Apply committed migrations with `npm run db:deploy` to the intended database before testing the preview. Confirm the migration target separately for production and verify the reviewed build with the [release checks](./project-plan.md#build-sequence-and-handoff). Register each OAuth callback as `<BETTER_AUTH_URL>/api/auth/callback/google` and use a stable, registered preview origin for OAuth tests.

@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum JoinMode {
+  INVITE
+  OPEN
+  APPROVAL
+}
+
+enum Role {
+  MEMBER
+  ADMIN
+}
+
+enum JoinRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model User {
+  id                   String                @id
+  name                 String
+  email                String                @unique
+  emailVerified        Boolean               @default(false)
+  image                String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  sessions             Session[]
+  accounts             Account[]
+  communities          Community[]
+  memberships          CommunityMembership[]
+  joinRequests         JoinRequest[]         @relation("Requester")
+  reviewedJoinRequests JoinRequest[]         @relation("JoinReviewer")
+  notifications        Notification[]
+  auditLogs            AuditLog[]
+
+  @@map("user")
+}
+
+model Account {
+  id                     String    @id
+  accountId              String
+  providerId             String
+  userId                 String
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken            String?
+  refreshToken           String?
+  idToken                String?
+  accessTokenExpiresAt   DateTime?
+  refreshTokenExpiresAt  DateTime?
+  scope                  String?
+  password               String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("account")
+}
+
+model Session {
+  id         String   @id
+  expiresAt  DateTime
+  token      String   @unique
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  ipAddress  String?
+  userAgent  String?
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Community {
+  id           String                @id @default(cuid())
+  name         String
+  description  String?
+  typeTag      String?
+  joinMode     JoinMode
+  inviteCode   String?               @unique
+  isArchived   Boolean               @default(false)
+  archivedAt   DateTime?
+  createdById  String
+  createdBy    User                  @relation(fields: [createdById], references: [id])
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  memberships  CommunityMembership[]
+  joinRequests JoinRequest[]
+  notifications Notification[]
+  auditLogs    AuditLog[]
+
+  @@index([isArchived, joinMode])
+}
+
+model CommunityMembership {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  communityId   String
+  community     Community @relation(fields: [communityId], references: [id])
+  role          Role
+  joinedAt      DateTime  @default(now())
+  lastVisitedAt DateTime?
+
+  @@unique([userId, communityId])
+  @@index([communityId])
+  @@index([userId])
+}
+
+model JoinRequest {
+  id            String            @id @default(cuid())
+  userId        String
+  user          User              @relation("Requester", fields: [userId], references: [id])
+  communityId   String
+  community     Community         @relation(fields: [communityId], references: [id])
+  note          String?
+  status        JoinRequestStatus
+  pendingMarker Boolean?
+  createdAt     DateTime          @default(now())
+  resolvedAt    DateTime?
+  resolvedById  String?
+  resolvedBy    User?             @relation("JoinReviewer", fields: [resolvedById], references: [id])
+
+  @@unique([userId, communityId, pendingMarker])
+  @@index([communityId, status])
+}
+
+enum AuditAction {
+  APPROVE_JOIN_REQUEST
+  REJECT_JOIN_REQUEST
+  GENERATE_INVITE
+  REVOKE_INVITE
+  EDIT_COMMUNITY
+  PROMOTE_MEMBER
+  DEMOTE_ADMIN
+  REMOVE_MEMBER
+}
+
+model AuditLog {
+  id          String      @id @default(cuid())
+  communityId String
+  community   Community   @relation(fields: [communityId], references: [id])
+  actorId     String
+  actor       User        @relation(fields: [actorId], references: [id])
+  action      AuditAction
+  targetId    String
+  reason      String?
+  createdAt   DateTime    @default(now())
+
+  @@index([communityId, createdAt])
+}
+
+enum NotificationType {
+  JOIN_REQUEST_APPROVED
+  JOIN_REQUEST_REJECTED
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id])
+  communityId String
+  community   Community        @relation(fields: [communityId], references: [id])
+  type        NotificationType
+  message     String
+  readAt      DateTime?
+  createdAt   DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt])
+}

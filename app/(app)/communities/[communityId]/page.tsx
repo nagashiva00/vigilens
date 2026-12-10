@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ActionForm, SubmitButton } from "@/components/action-form";
+import { ActionError } from "@/lib/errors";
+import { getCommunityView } from "@/lib/services/communities";
+import { requireUser } from "@/lib/session";
+import { cancelJoinAction, joinInviteAction, joinOpenAction, requestJoinAction } from "../../actions";
+
+export default async function CommunityPage({ params }: PageProps<"/communities/[communityId]">) {
+  const [{ communityId }, user] = await Promise.all([params, requireUser()]);
+  const view = await getCommunityView(user.id, communityId).catch((error: unknown) => {
+    if (error instanceof ActionError && error.status === 404) notFound();
+    throw error;
+  });
+
+  if (view.kind === "invite") {
+    return (
+      <div className="max-w-xl">
+        <Link className="text-link text-sm" href="/explore">Back to Explore</Link>
+        <h1 className="mt-4 text-3xl font-bold tracking-tight">Invite required</h1>
+        <div className="mt-6 max-w-sm">
+          <ActionForm action={joinInviteAction}>
+            <label className="form-field">Invite code<input name="code" required maxLength={24} autoComplete="off" /></label>
+            <SubmitButton>Join community</SubmitButton>
+          </ActionForm>
+        </div>
+      </div>
+    );
+  }
+
+  const { community, membership, pending } = view;
+  return (
+    <div className="max-w-3xl">
+      <Link className="text-link text-sm" href={membership ? "/communities" : "/explore"}>Back to {membership ? "Communities" : "Explore"}</Link>
+      <header className="mt-4 rounded-2xl border border-[var(--border)] bg-white p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="break-words text-3xl font-bold tracking-tight">{community.name}</h1>
+            <p className="mt-2 text-sm text-[var(--muted)]">{community.typeTag ? `${community.typeTag} · ` : ""}{community._count.memberships} members</p>
+          </div>
+          {membership && <Link className="button button-secondary" href={`/communities/${communityId}/info`}>{membership.role === "ADMIN" ? "Admin panel" : "Community info"}</Link>}
+        </div>
+        {community.description && <p className="mt-4 break-words whitespace-pre-wrap">{community.description}</p>}
+      </header>
+      {!membership && (
+        <div className="mt-6 max-w-md">
+          {community.joinMode === "OPEN" ? (
+            <ActionForm action={joinOpenAction.bind(null, communityId)}><div><SubmitButton>Join community</SubmitButton></div></ActionForm>
+          ) : pending ? (
+            <ActionForm action={cancelJoinAction.bind(null, communityId)}>
+              <p role="status">Your request is pending review.</p>
+              <div><SubmitButton secondary>Cancel request</SubmitButton></div>
+            </ActionForm>
+          ) : (
+            <details>
+              <summary className="button">Request to join</summary>
+              <div className="mt-4">
+                <ActionForm action={requestJoinAction.bind(null, communityId)}>
+                  <label className="form-field">Note <span className="font-normal text-[var(--muted)]">Optional, visible only to reviewing administrators</span><textarea name="note" rows={3} maxLength={500} /></label>
+                  <div><SubmitButton>Send request</SubmitButton></div>
+                </ActionForm>
+              </div>
+            </details>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
