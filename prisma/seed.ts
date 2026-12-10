@@ -55,7 +55,7 @@ async function seed(seedPassword: string) {
         update: {},
       });
     }
-  });
+  }, { maxWait: 10_000, timeout: 30_000 });
 }
 
 seed(password).finally(() => db.$disconnect()).catch((error: unknown) => {

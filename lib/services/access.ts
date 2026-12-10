@@ -6,7 +6,7 @@ import { getPrisma } from "@/lib/prisma";
 export function findMembership(db: Prisma.TransactionClient, userId: string, communityId: string) {
   return db.communityMembership.findUnique({
     where: { userId_communityId: { userId, communityId } },
-  });
+  }, { maxWait: 5_000, timeout: 15_000 });
 }
 
 export async function requireRole(
