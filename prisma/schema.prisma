@@ -26,40 +26,43 @@ enum JoinRequestStatus {
 }
 
 model User {
-  id                   String                @id
+  id                   String                   @id
   name                 String
-  email                String                @unique
-  emailVerified        Boolean               @default(false)
+  email                String                   @unique
+  emailVerified        Boolean                  @default(false)
   image                String?
-  createdAt            DateTime              @default(now())
-  updatedAt            DateTime              @updatedAt
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
   sessions             Session[]
   accounts             Account[]
   communities          Community[]
   memberships          CommunityMembership[]
-  joinRequests         JoinRequest[]         @relation("Requester")
-  reviewedJoinRequests JoinRequest[]         @relation("JoinReviewer")
+  joinRequests         JoinRequest[]            @relation("Requester")
+  reviewedJoinRequests JoinRequest[]            @relation("JoinReviewer")
   notifications        Notification[]
   auditLogs            AuditLog[]
+  proposedPolls        DissolvePoll[]
+  pollElectorates      DissolvePollElector[]
+  archiveMemberships   CommunityArchiveMember[]
 
   @@map("user")
 }
 
 model Account {
-  id                     String    @id
-  accountId              String
-  providerId             String
-  userId                 String
-  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accessToken            String?
-  refreshToken           String?
-  idToken                String?
-  accessTokenExpiresAt   DateTime?
-  refreshTokenExpiresAt  DateTime?
-  scope                  String?
-  password               String?
-  createdAt              DateTime  @default(now())
-  updatedAt              DateTime  @updatedAt
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   @@unique([providerId, accountId])
   @@index([userId])
@@ -67,15 +70,15 @@ model Account {
 }
 
 model Session {
-  id         String   @id
-  expiresAt  DateTime
-  token      String   @unique
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  ipAddress  String?
-  userAgent  String?
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("session")
@@ -94,22 +97,24 @@ model Verification {
 }
 
 model Community {
-  id           String                @id @default(cuid())
-  name         String
-  description  String?
-  typeTag      String?
-  joinMode     JoinMode
-  inviteCode   String?               @unique
-  isArchived   Boolean               @default(false)
-  archivedAt   DateTime?
-  createdById  String
-  createdBy    User                  @relation(fields: [createdById], references: [id])
-  createdAt    DateTime              @default(now())
-  updatedAt    DateTime              @updatedAt
-  memberships  CommunityMembership[]
-  joinRequests JoinRequest[]
-  notifications Notification[]
-  auditLogs    AuditLog[]
+  id             String                   @id @default(cuid())
+  name           String
+  description    String?
+  typeTag        String?
+  joinMode       JoinMode
+  inviteCode     String?                  @unique
+  isArchived     Boolean                  @default(false)
+  archivedAt     DateTime?
+  createdById    String
+  createdBy      User                     @relation(fields: [createdById], references: [id])
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  memberships    CommunityMembership[]
+  joinRequests   JoinRequest[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  polls          DissolvePoll[]
+  archiveReaders CommunityArchiveMember[]
 
   @@index([isArchived, joinMode])
 }
@@ -156,6 +161,10 @@ enum AuditAction {
   PROMOTE_MEMBER
   DEMOTE_ADMIN
   REMOVE_MEMBER
+  LEAVE_COMMUNITY
+  ARCHIVE_EMPTY_COMMUNITY
+  PROPOSE_DISSOLVE
+  FINALIZE_DISSOLVE
 }
 
 model AuditLog {
@@ -175,6 +184,11 @@ model AuditLog {
 enum NotificationType {
   JOIN_REQUEST_APPROVED
   JOIN_REQUEST_REJECTED
+  MEMBER_REMOVED
+  ROLE_CHANGED
+  DISSOLVE_POLL_PROPOSED
+  DISSOLVE_POLL_PASSED
+  DISSOLVE_POLL_FAILED
 }
 
 model Notification {
@@ -189,4 +203,68 @@ model Notification {
   createdAt   DateTime         @default(now())
 
   @@index([userId, readAt, createdAt])
+}
+
+enum PollStatus {
+  ACTIVE
+  PASSED
+  FAILED
+}
+
+enum VoteChoice {
+  YES
+  NO
+}
+
+model DissolvePoll {
+  id            String                @id @default(cuid())
+  communityId   String
+  community     Community             @relation(fields: [communityId], references: [id])
+  proposedById  String
+  proposedBy    User                  @relation(fields: [proposedById], references: [id])
+  startedAt     DateTime              @default(now())
+  endsAt        DateTime
+  status        PollStatus
+  eligibleCount Int
+  requiredVotes Int
+  resolvedAt    DateTime?
+  activeMarker  Boolean?
+  electorate    DissolvePollElector[]
+  votes         DissolvePollVote[]
+
+  @@unique([communityId, activeMarker])
+  @@index([communityId, status])
+  @@index([status, endsAt])
+}
+
+model DissolvePollElector {
+  pollId String
+  poll   DissolvePoll      @relation(fields: [pollId], references: [id])
+  userId String
+  user   User              @relation(fields: [userId], references: [id])
+  vote   DissolvePollVote?
+
+  @@id([pollId, userId])
+}
+
+model DissolvePollVote {
+  id      String              @id @default(cuid())
+  pollId  String
+  poll    DissolvePoll        @relation(fields: [pollId], references: [id])
+  userId  String
+  elector DissolvePollElector @relation(fields: [pollId, userId], references: [pollId, userId])
+  vote    VoteChoice
+  votedAt DateTime            @default(now())
+
+  @@unique([pollId, userId])
+}
+
+model CommunityArchiveMember {
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id])
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@id([communityId, userId])
+  @@index([userId])
 }

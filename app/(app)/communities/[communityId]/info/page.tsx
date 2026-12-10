@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { CommunityAdminSettings, CommunityMemberControls } from "@/components/community-governance";
 import { ActionError } from "@/lib/errors";
 import { getCommunityInfo } from "@/lib/services/communities";
 import { requireUser } from "@/lib/session";
@@ -17,6 +18,7 @@ export default async function CommunityInfoPage({ params }: PageProps<"/communit
       <Link className="text-link text-sm" href={`/communities/${communityId}`}>Back to community</Link>
       <h1 className="mt-4 text-3xl font-bold tracking-tight">{info.community.name}</h1>
       {info.community.description && <p className="mt-3 whitespace-pre-wrap">{info.community.description}</p>}
+      {info.admin && <CommunityAdminSettings communityId={communityId} info={info} />}
       {info.admin && info.community.joinMode === "INVITE" && (
         <section className="mt-6 rounded-xl border border-[var(--border)] bg-white p-5">
           <h2 className="font-semibold">Invite code</h2>
@@ -53,16 +55,7 @@ export default async function CommunityInfoPage({ params }: PageProps<"/communit
           ) : <p className="mt-2 text-sm text-[var(--muted)]">No pending requests.</p>}
         </section>
       )}
-      <section className="mt-6 rounded-xl border border-[var(--border)] bg-white p-5">
-        <h2 className="font-semibold">Members</h2>
-        <ul className="mt-3 divide-y divide-[var(--border)]">
-          {info.members.map(({ id, role, user }) => (
-            <li key={id} className="flex justify-between gap-3 py-3 text-sm">
-              <span>{user.name}</span><span className="text-[var(--muted)]">{role === "ADMIN" ? "Admin" : "Member"}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <CommunityMemberControls communityId={communityId} info={info} viewerId={user.id} />
     </div>
   );
 }

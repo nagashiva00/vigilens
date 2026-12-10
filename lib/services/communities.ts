@@ -50,7 +50,14 @@ export async function getCommunityView(userId: string, communityId: string) {
     findMembership(db, userId, communityId),
     db.community.findUnique({ where: { id: communityId }, select: previewFields }),
   ]);
-  if (!community || community.isArchived) throw new ActionError(404, "Community not found.");
+  if (!community) throw new ActionError(404, "Community not found.");
+  if (community.isArchived) {
+    const reader = await db.communityArchiveMember.findUnique({
+      where: { communityId_userId: { communityId, userId } },
+    });
+    if (!reader) throw new ActionError(404, "Community not found.");
+    return { kind: "archived", community } as const;
+  }
   if (community.joinMode === "INVITE" && !membership) return { kind: "invite" } as const;
   const pending = !membership && community.joinMode === "APPROVAL"
     ? await db.joinRequest.findFirst({
@@ -63,7 +70,7 @@ export async function getCommunityView(userId: string, communityId: string) {
 
 export async function listMyCommunities(userId: string) {
   const db = getPrisma();
-  const [memberships, pending] = await Promise.all([
+  const [memberships, pending, archived] = await Promise.all([
     db.communityMembership.findMany({
       where: { userId, community: { isArchived: false } },
       select: { role: true, community: { select: previewFields } },
@@ -74,8 +81,13 @@ export async function listMyCommunities(userId: string) {
       select: { id: true, community: { select: previewFields } },
       orderBy: { createdAt: "desc" },
     }),
+    db.communityArchiveMember.findMany({
+      where: { userId, community: { isArchived: true } },
+      select: { community: { select: previewFields } },
+      orderBy: { community: { archivedAt: "desc" } },
+    }),
   ]);
-  return { memberships, pending };
+  return { memberships, pending, archived };
 }
 
 export async function getCommunityInfo(userId: string, communityId: string) {
@@ -86,8 +98,8 @@ export async function getCommunityInfo(userId: string, communityId: string) {
     db.community.findUniqueOrThrow({ where: { id: communityId }, select: previewFields }),
     db.communityMembership.findMany({
       where: { communityId },
-      select: { id: true, role: true, user: { select: { name: true } } },
-      orderBy: [{ role: "desc" }, { joinedAt: "asc" }],
+      select: { id: true, userId: true, role: true, user: { select: { name: true } } },
+      orderBy: [{ lastVisitedAt: { sort: "desc", nulls: "last" } }, { joinedAt: "asc" }, { id: "asc" }],
     }),
     admin ? db.joinRequest.findMany({
       where: { communityId, pendingMarker: true },

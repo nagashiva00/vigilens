@@ -6,7 +6,7 @@ export const metadata = { title: "Communities" };
 
 export default async function CommunitiesPage() {
   const { id } = await requireUser();
-  const { memberships, pending } = await listMyCommunities(id);
+  const { memberships, pending, archived } = await listMyCommunities(id);
   return (
     <div className="max-w-3xl">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -29,6 +29,14 @@ export default async function CommunitiesPage() {
           <h2 className="font-semibold">Pending requests</h2>
           <ul className="mt-3 space-y-3">
             {pending.map(({ id, community }) => <li key={id}><Link className="text-link" href={`/communities/${community.id}`}>{community.name}</Link></li>)}
+          </ul>
+        </section>
+      )}
+      {archived.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-semibold">Archived communities</h2>
+          <ul className="mt-3 space-y-3">
+            {archived.map(({ community }) => <li key={community.id}><Link className="text-link" href={`/communities/${community.id}`}>{community.name}</Link></li>)}
           </ul>
         </section>
       )}

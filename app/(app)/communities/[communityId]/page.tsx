@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { DissolvePoll } from "@/components/dissolve-poll";
 import { ActionError } from "@/lib/errors";
 import { getCommunityView } from "@/lib/services/communities";
+import { getActivePoll } from "@/lib/services/governance";
 import { requireUser } from "@/lib/session";
 import { cancelJoinAction, joinInviteAction, joinOpenAction, requestJoinAction } from "../../actions";
 
@@ -28,7 +30,21 @@ export default async function CommunityPage({ params }: PageProps<"/communities/
     );
   }
 
+  if (view.kind === "archived") {
+    return (
+      <div className="max-w-3xl">
+        <Link className="text-link text-sm" href="/communities">Back to Communities</Link>
+        <header className="mt-4 rounded-xl border border-[var(--border)] bg-white p-6">
+          <h1 className="break-words text-3xl font-bold tracking-tight">{view.community.name}</h1>
+          <p className="mt-2 text-sm font-semibold">Archived community</p>
+          {view.community.description && <p className="mt-4 whitespace-pre-wrap">{view.community.description}</p>}
+        </header>
+      </div>
+    );
+  }
+
   const { community, membership, pending } = view;
+  const poll = membership ? await getActivePoll(user.id, communityId) : null;
   return (
     <div className="max-w-3xl">
       <Link className="text-link text-sm" href={membership ? "/communities" : "/explore"}>Back to {membership ? "Communities" : "Explore"}</Link>
@@ -42,6 +58,7 @@ export default async function CommunityPage({ params }: PageProps<"/communities/
         </div>
         {community.description && <p className="mt-4 break-words whitespace-pre-wrap">{community.description}</p>}
       </header>
+      {poll && <DissolvePoll communityId={communityId} poll={poll} />}
       {!membership && (
         <div className="mt-6 max-w-md">
           {community.joinMode === "OPEN" ? (

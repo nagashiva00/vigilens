@@ -11,8 +11,11 @@ import {
   cancelJoinRequest, createCommunity, decideJoinRequest, joinOpenCommunity, joinWithInvite,
   requestMembership, updateInvite,
 } from "@/lib/services/communities";
-import { inviteCode, joinNote, newCommunity } from "@/lib/validations/community";
+import { communityDetails, inviteCode, joinNote, newCommunity } from "@/lib/validations/community";
 import { markNotificationRead } from "@/lib/services/notifications";
+import {
+  changeCommunityRole, editCommunity, leaveCommunity, proposeDissolvePoll, removeMember, voteOnDissolvePoll,
+} from "@/lib/services/governance";
 
 type Result = { error: string } | null;
 
@@ -94,5 +97,44 @@ export async function revokeDeviceAction(sessionId: string) {
     const sessions = await getAuth().api.listSessions({ headers: requestHeaders });
     const session = sessions.find(({ id }) => id === sessionId);
     if (session) await getAuth().api.revokeSession({ headers: requestHeaders, body: { token: session.token } });
+  });
+}
+
+export async function editCommunityAction(communityId: string, _: Result, form: FormData) {
+  return perform(async (userId) => editCommunity(userId, communityId, communityDetails.parse({
+    name: form.get("name"), description: form.get("description"), typeTag: form.get("typeTag"),
+  })));
+}
+
+function successorFrom(form: FormData) {
+  return z.string().max(128).parse(form.get("successorId") ?? "") || undefined;
+}
+
+export async function leaveCommunityAction(communityId: string, _: Result, form: FormData) {
+  return perform(async (userId) => {
+    await leaveCommunity(userId, communityId, successorFrom(form));
+    return "/communities";
+  });
+}
+
+export async function setRoleAction(communityId: string, targetId: string, role: "MEMBER" | "ADMIN", _: Result, form: FormData) {
+  return perform(async (userId) => changeCommunityRole(userId, communityId, targetId, role, successorFrom(form)));
+}
+
+export async function removeMemberAction(communityId: string, targetId: string, _: Result, form: FormData) {
+  return perform(async (userId) => {
+    const reason = z.string().trim().min(1, "Enter a reason.").max(500).parse(form.get("reason"));
+    await removeMember(userId, communityId, targetId, reason);
+  });
+}
+
+export async function proposeDissolveAction(communityId: string) {
+  return perform(async (userId) => proposeDissolvePoll(userId, communityId));
+}
+
+export async function voteOnDissolveAction(communityId: string, pollId: string, _: Result, form: FormData) {
+  return perform(async (userId) => {
+    const choice = z.enum(["YES", "NO"]).parse(form.get("vote"));
+    await voteOnDissolvePoll(userId, communityId, pollId, choice);
   });
 }
