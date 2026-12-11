@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures";
 
 const origin = process.env.PLAYWRIGHT_TEST_BASE_URL || "http://localhost:3000";
 const password = new URL(origin).hostname === "localhost" ? process.env.VIGILENS_SEED_PASSWORD : process.env.E2E_SEED_PASSWORD;
@@ -23,11 +24,11 @@ async function postIssue(page: Page, title: string) {
   return page.url();
 }
 
-test("reporting, median severity, resolution, reopening, and a second attempt", async ({ browser }) => {
+test("reporting, median severity, resolution, reopening, and a second attempt", async ({ browser, previewContext }) => {
   test.setTimeout(420_000);
   test.skip(!password, "A synthetic account password is required.");
-  const admin = await browser.newPage({ baseURL: origin, viewport: { width: 1280, height: 800 } });
-  const member = await browser.newPage({ baseURL: origin, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  const admin = await browser.newPage({ ...previewContext, viewport: { width: 1280, height: 800 } });
+  const member = await browser.newPage({ ...previewContext, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   try {
     await Promise.all([authenticate(admin, "admin"), authenticate(member, "member")]);
     const title = `Entrance light QA ${randomUUID().slice(0, 8)}`;
@@ -78,11 +79,11 @@ test("reporting, median severity, resolution, reopening, and a second attempt", 
   }
 });
 
-test("a moderator can hide and unhide a reported issue without exposing it to another member", async ({ browser }) => {
+test("a moderator can hide and unhide a reported issue without exposing it to another member", async ({ browser, previewContext }) => {
   test.setTimeout(300_000);
   test.skip(!password, "A synthetic account password is required.");
-  const admin = await browser.newPage({ baseURL: origin });
-  const member = await browser.newPage({ baseURL: origin });
+  const admin = await browser.newPage(previewContext);
+  const member = await browser.newPage(previewContext);
   try {
     await Promise.all([authenticate(admin, "admin"), authenticate(member, "member")]);
     const title = `Notice board QA ${randomUUID().slice(0, 8)}`;
@@ -93,6 +94,7 @@ test("a moderator can hide and unhide a reported issue without exposing it to an
     await member.getByRole("button", { name: "Report issue", exact: true }).click();
     await expect(member.getByRole("combobox", { name: "Report this issue" })).toHaveValue("");
     await admin.goto("/communities/seed-vigilens-community/info");
+    await admin.getByRole("tab", { name: "Reports", exact: true }).click();
     const report = admin.getByRole("article").filter({ hasText: title });
     await report.getByRole("button", { name: "Hide issue", exact: true }).click();
     await expect(report).toHaveCount(0);
@@ -111,11 +113,11 @@ test("a moderator can hide and unhide a reported issue without exposing it to an
   }
 });
 
-test("a duplicate merge preserves distinct participation and the original issue link", async ({ browser }) => {
+test("a duplicate merge preserves distinct participation and the original issue link", async ({ browser, previewContext }) => {
   test.setTimeout(360_000);
   test.skip(!password, "A synthetic account password is required.");
-  const admin = await browser.newPage({ baseURL: origin });
-  const member = await browser.newPage({ baseURL: origin });
+  const admin = await browser.newPage(previewContext);
+  const member = await browser.newPage(previewContext);
   try {
     await authenticate(admin, "admin");
     await authenticate(member, "member");
@@ -147,6 +149,7 @@ test("a duplicate merge preserves distinct participation and the original issue 
     await expect(admin.getByRole("button", { name: "Major · 2 ratings", exact: true })).toBeVisible();
 
     await admin.goto("/communities/seed-vigilens-community/info");
+    await admin.getByRole("tab", { name: "Reports", exact: true }).click();
     await admin.getByText("Duplicate suggestions", { exact: true }).click();
     const suggestion = admin.getByRole("article").filter({ hasText: sourceTitle });
     await suggestion.getByRole("textbox", { name: "Reason for merging" }).fill("Both reports describe the same step.");

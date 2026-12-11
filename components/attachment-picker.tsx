@@ -130,7 +130,7 @@ export function AttachmentPicker({ context, attachments, onChange, onPending, ph
           <li key={asset.id} className="flex items-center gap-2 rounded-lg bg-[var(--canvas)] px-3 py-2 text-sm">
             <input type="hidden" name="uploadId" value={asset.id} />
             <span className="min-w-0 flex-1 truncate">{asset.name}</span>
-            <button type="button" className="grid size-8 place-items-center rounded-md" aria-label={`Remove ${asset.name}`} disabled={pending} onClick={() => onChange(attachments.filter(({ id }) => id !== asset.id))}><X size={16} aria-hidden="true" /></button>
+            <button type="button" className="grid size-11 place-items-center rounded-md" aria-label={`Remove ${asset.name}`} disabled={pending} onClick={() => onChange(attachments.filter(({ id }) => id !== asset.id))}><X size={16} aria-hidden="true" /></button>
           </li>
         ))}
       </ul>}

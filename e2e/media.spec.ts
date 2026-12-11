@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { unlink, writeFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures";
 
 const origin = process.env.PLAYWRIGHT_TEST_BASE_URL || "http://localhost:3000";
 const local = new URL(origin).hostname === "localhost";
@@ -24,10 +25,10 @@ async function compose(page: Page, title: string) {
   await page.getByRole("radio", { name: "Minor", exact: true }).check();
 }
 
-test("verified photos respect issue visibility and old attachment links", async ({ page, browser }) => {
+test("verified photos respect issue visibility and old attachment links", async ({ page, browser, previewContext }) => {
   test.setTimeout(300_000);
   test.skip(!password || !enabled, "An isolated Cloudinary integration and synthetic accounts are required.");
-  const member = await browser.newPage({ baseURL: origin });
+  const member = await browser.newPage(previewContext);
   try {
     await signIn(page, "admin");
     await signIn(member, "member");
@@ -53,7 +54,7 @@ test("verified photos respect issue visibility and old attachment links", async 
     const thumbnail = (await image.getAttribute("src"))!;
     for (const path of [original, thumbnail]) {
       expect((await member.request.get(path)).status()).toBe(200);
-      const guest = await browser.newContext({ baseURL: origin });
+      const guest = await browser.newContext(previewContext);
       try { expect((await guest.request.get(path)).status()).toBe(401); } finally { await guest.close(); }
     }
 
@@ -63,6 +64,7 @@ test("verified photos respect issue visibility and old attachment links", async 
     await member.getByRole("button", { name: "Report issue", exact: true }).click();
     await expect(member.getByRole("combobox", { name: "Report this issue" })).toHaveValue("");
     await page.goto(`${community}/info`);
+    await page.getByRole("tab", { name: "Reports", exact: true }).click();
     const report = page.getByRole("article").filter({ hasText: title });
     await report.getByRole("button", { name: "Hide issue", exact: true }).click();
     await expect(report).toHaveCount(0);
@@ -73,7 +75,7 @@ test("verified photos respect issue visibility and old attachment links", async 
   } finally { await member.close(); }
 });
 
-test("a 50 MB protected video supports media ranges", async ({ page, browser }, testInfo) => {
+test("a 50 MB protected video supports media ranges", async ({ page, browser, previewContext }, testInfo) => {
   test.setTimeout(300_000);
   test.skip(!password || !enabled || process.env.E2E_LARGE_MEDIA !== "1", "Enable the real-provider large video check explicitly.");
   await signIn(page, "admin");
@@ -123,7 +125,7 @@ test("a 50 MB protected video supports media ranges", async ({ page, browser }, 
   const last = await page.request.get(path, { headers: { Range: "bytes=-1024" } });
   expect(last.status()).toBe(206);
   expect((await last.body()).length).toBe(1024);
-  const guest = await browser.newContext({ baseURL: origin });
+  const guest = await browser.newContext(previewContext);
   try {
     expect((await guest.request.get(path, { headers: { Range: "bytes=0-1023" } })).status()).toBe(401);
   } finally { await guest.close(); }

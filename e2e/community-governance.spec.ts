@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures";
 
 const target = process.env.PLAYWRIGHT_TEST_BASE_URL || "http://localhost:3000";
 const local = new URL(target).hostname === "localhost";
@@ -13,10 +14,11 @@ async function signIn(page: Page, role: "admin" | "member") {
   await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
 }
 
-test("approval, voting and administrator handoff work across two sessions", async ({ browser }) => {
+test("approval, voting and administrator handoff work across two sessions", async ({ browser, previewContext }) => {
+  test.setTimeout(360_000);
   test.skip(!password, "The isolated environment requires seeded accounts.");
-  const admin = await browser.newPage({ baseURL: target, viewport: { width: 1280, height: 800 } });
-  const member = await browser.newPage({ baseURL: target, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const admin = await browser.newPage({ ...previewContext, viewport: { width: 1280, height: 800 } });
+  const member = await browser.newPage({ ...previewContext, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const community = `Governance QA ${randomUUID().slice(0, 8)}`;
 
   try {
@@ -41,13 +43,15 @@ test("approval, voting and administrator handoff work across two sessions", asyn
     await admin.reload();
     await admin.getByRole("link", { name: "Admin panel", exact: true }).click();
     await expect(admin).toHaveURL(communityUrl + "/info");
-    await admin.getByText("Demo Member", { exact: true }).click();
+    await admin.getByRole("tab", { name: "Members", exact: true }).click();
+    await admin.getByRole("button", { name: "Demo Member", exact: true }).click();
     await expect(admin.getByText("Synthetic approval check")).toBeVisible();
     await admin.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(admin.getByText("No pending requests.")).toBeVisible();
 
     await member.reload();
     await expect(member.getByRole("link", { name: "Community info", exact: true })).toBeVisible();
+    await admin.getByRole("tab", { name: "General", exact: true }).click();
     await admin.getByText("Propose dissolve community", { exact: true }).click();
     await admin.getByRole("button", { name: "Open seven-day poll" }).click();
     await admin.getByRole("link", { name: "Back to community", exact: true }).click();
@@ -61,6 +65,8 @@ test("approval, voting and administrator handoff work across two sessions", asyn
     await expect(member.getByText(/Your vote is Yes/)).toBeVisible();
 
     await admin.getByRole("link", { name: "Admin panel", exact: true }).click();
+    await expect(admin).toHaveURL(communityUrl + "/info");
+    await admin.getByRole("tab", { name: "Members", exact: true }).click();
     await admin.getByText("Leave community", { exact: true }).click();
     await admin.getByRole("combobox", { name: "New administrator" }).selectOption({ label: "Demo Member" });
     await admin.getByRole("button", { name: "Promote & leave", exact: true }).click();

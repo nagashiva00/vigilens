@@ -5,7 +5,6 @@ import { z } from "zod";
 import { performAction as perform, type ActionResult as Result } from "@/lib/action-result";
 import { ActionError } from "@/lib/errors";
 import { getAuth } from "@/lib/auth";
-import { getPrisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import {
   cancelJoinRequest, createCommunity, decideJoinRequest, joinOpenCommunity, joinWithInvite,
@@ -124,14 +123,5 @@ export async function voteOnDissolveAction(communityId: string, pollId: string, 
   return perform(async (userId) => {
     const choice = z.enum(["YES", "NO"]).parse(form.get("vote"));
     await voteOnDissolvePoll(userId, communityId, pollId, choice);
-  });
-}
-
-export async function recordCommunityVisit(communityId: string) {
-  const actor = await getSession();
-  if (!actor) return;
-  await getPrisma().communityMembership.updateMany({
-    where: { userId: actor.user.id, communityId, community: { isArchived: false } },
-    data: { lastVisitedAt: new Date() },
   });
 }

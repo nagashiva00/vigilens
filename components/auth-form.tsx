@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -14,9 +14,13 @@ const labels = {
   reset: { title: "Choose a new password", description: "Use at least 8 characters.", submit: "Update password" },
 };
 const verificationReturn = "/login?verified=1&next=%2Fprofile%3Fwelcome%3D1";
+const subscribe = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
 export function AuthForm({ mode, token, destination = "/" }: { mode: Mode; token?: string; destination?: string }) {
   const router = useRouter();
+  const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -80,7 +84,7 @@ export function AuthForm({ mode, token, destination = "/" }: { mode: Mode; token
       {mode === "reset" && !token ? (
         <p className="mt-6">This link is invalid or expired. <Link className="text-link" href="/forgot-password">Request a new link</Link>.</p>
       ) : (
-        <form onSubmit={submit} className="mt-7 grid gap-4">
+        <form method="post" onSubmit={submit} className="mt-7 grid gap-4">
           {mode === "signup" && (
             <label className="form-field">Name<input name="name" autoComplete="name" required maxLength={100} /></label>
           )}
@@ -94,13 +98,13 @@ export function AuthForm({ mode, token, destination = "/" }: { mode: Mode; token
             </label>
           )}
           {mode === "login" && <Link className="text-link justify-self-end text-sm" href="/forgot-password">Forgot password?</Link>}
-          <button className="button" disabled={pending} type="submit">{pending ? "Please wait…" : copy.submit}</button>
+          <button className="button" disabled={!ready || pending} type="submit">{pending ? "Please wait…" : copy.submit}</button>
         </form>
       )}
       {canUseGoogle && (
         <button
           className="button button-secondary mt-3 w-full"
-          disabled={pending}
+          disabled={!ready || pending}
           type="button"
           onClick={() => void run(async () => {
             const { error } = await authClient.signIn.social({ provider: "google", callbackURL: destination });

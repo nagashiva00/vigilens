@@ -150,7 +150,7 @@ export function IssueComposer({ actorId, communityId, communityName, initialKey,
         <input type="hidden" name="lng" value={draft.position?.lng ?? ""} />
         <label className="form-field">
           Description
-          <textarea name="description" rows={5} maxLength={4000} required value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
+          <textarea name="description" rows={5} maxLength={4000} required aria-required="true" value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
         </label>
         {matches.length > 0 && (
           <section className="rounded-xl border border-[var(--border)] p-4">
@@ -162,15 +162,15 @@ export function IssueComposer({ actorId, communityId, communityName, initialKey,
                     <Link className="text-link line-clamp-1 text-sm" href={`${community}/issues/${id}?draft=1`}>{title}</Link>
                     <p className="text-xs text-[var(--muted)]">{STATUS_LABELS[status]} · {votes} votes · <time dateTime={postedAt}>{new Date(postedAt).toLocaleDateString()}</time></p>
                   </div>
-                  <button className="grid size-8 shrink-0 place-items-center" aria-label="Dismiss suggestion" type="button" onClick={() => setDismissed((ids) => [...ids, id])}><X size={16} aria-hidden="true" /></button>
+                  <button className="grid size-11 shrink-0 place-items-center" aria-label="Dismiss suggestion" type="button" onClick={() => setDismissed((ids) => [...ids, id])}><X size={16} aria-hidden="true" /></button>
                 </li>
               ))}
             </ul>
           </section>
         )}
         {!edit && (
-          <fieldset>
-            <legend className="mb-2 text-sm font-semibold">Severity</legend>
+          <div role="radiogroup" aria-labelledby="issue-severity-label" aria-required="true">
+            <p id="issue-severity-label" className="mb-2 text-sm font-semibold">Severity</p>
             <div className="flex flex-wrap gap-2">
               {levels.map((level, index) => (
                 <label key={level} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm has-checked:border-[var(--accent)] has-checked:bg-[var(--canvas)]">
@@ -178,9 +178,9 @@ export function IssueComposer({ actorId, communityId, communityName, initialKey,
                 </label>
               ))}
             </div>
-          </fieldset>
+          </div>
         )}
-        <label className="form-field">Location<input name="locationText" maxLength={180} required value={draft.location} onChange={(event) => setDraft({ ...draft, location: event.target.value })} /></label>
+        <label className="form-field">Location<input name="locationText" maxLength={180} required aria-required="true" value={draft.location} onChange={(event) => setDraft({ ...draft, location: event.target.value })} /></label>
         <div className="grid gap-3">
           <div className="flex flex-wrap gap-2">
             <button type="button" className="button button-secondary" aria-expanded={showMap} onClick={() => setShowMap((visible) => !visible)}><MapPin size={16} aria-hidden="true" />{showMap ? "Hide map" : "Pin exact location"}</button>

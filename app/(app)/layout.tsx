@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Bell, Compass, House, Users } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { RouteFocus } from "@/components/route-focus";
 import { SignOut } from "@/components/sign-out";
 import { requireUser } from "@/lib/session";
 
@@ -26,14 +27,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="md:mt-auto">
-          <Link href="/profile" className="text-link mr-3 text-sm md:mr-0 md:mb-3 md:block md:truncate">
-            <span className="md:hidden">Profile</span><span className="hidden md:inline">{user.name}</span>
+        <div className="flex items-center gap-2 md:mt-auto md:block">
+          <Link href="/profile" className="text-link inline-flex min-h-11 items-center px-2 text-sm md:mb-3 md:flex md:px-0">
+            <span className="md:hidden">Profile</span><span className="hidden truncate md:block">{user.name}</span>
           </Link>
           <SignOut />
         </div>
       </aside>
-      <main id="content" className="min-w-0 px-5 pt-8 pb-24 sm:px-8 md:px-12 md:py-12">{children}</main>
+      <main id="content" tabIndex={-1} className="min-w-0 px-5 pt-8 pb-24 sm:px-8 md:px-12 md:py-12"><RouteFocus />{children}</main>
     </div>
   );
 }

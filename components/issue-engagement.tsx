@@ -56,12 +56,12 @@ export function IssueEngagement({ issueId, href, stats, hasUpvoted, readOnly, dr
     <div className="grid gap-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {readOnly ? <span className="inline-flex gap-1 rounded-md px-3 py-2"><ArrowUp size={16} aria-hidden="true" />{upvote.total}</span> : (
-          <button type="button" aria-label="Affects me too" aria-pressed={upvote.active} disabled={pending} onClick={toggle}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border)] px-3 aria-pressed:border-[var(--accent)] aria-pressed:bg-[#e6f3ea]">
+          <button type="button" aria-label={`Affects me too, ${upvote.total} ${upvote.total === 1 ? "vote" : "votes"}`} aria-pressed={upvote.active} disabled={pending} onClick={toggle}
+            className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border border-[var(--border)] px-3 aria-pressed:border-[var(--accent)] aria-pressed:bg-[#e6f3ea]">
             <ArrowUp size={17} aria-hidden="true" />{upvote.total}
           </button>
         )}
-        <Link href={`${href}#comments`} aria-label={`${stats.comments} comments`} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 hover:bg-[var(--canvas)]"><MessageSquare size={16} aria-hidden="true" />{stats.comments}</Link>
+        <Link href={`${href}#comments`} aria-label={`${stats.comments} comments`} className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-3 hover:bg-[var(--canvas)]"><MessageSquare size={16} aria-hidden="true" />{stats.comments}</Link>
         {readOnly ? <span className="rounded-full bg-[var(--canvas)] px-3 py-2" title={`Median severity ${stats.median} out of 4`}>{ratingLabel}</span>
           : <button type="button" className="min-h-10 rounded-full bg-[var(--canvas)] px-3 font-semibold" aria-expanded={showSeverity}
             title={`Median severity ${stats.median} out of 4`} onClick={() => setShowSeverity((visible) => !visible)}>{ratingLabel}</button>}

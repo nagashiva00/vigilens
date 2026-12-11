@@ -2,26 +2,26 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { CommunityAdminSettings, CommunityMemberControls } from "@/components/community-governance";
+import { Disclosure } from "@/components/disclosure";
 import { ModerationPanel } from "@/components/moderation-panel";
+import { RouteTabs } from "@/components/route-tabs";
 import { ActionError } from "@/lib/errors";
 import { getCommunityInfo } from "@/lib/services/communities";
 import { moderationQueue } from "@/lib/services/moderation";
 import { requireUser } from "@/lib/session";
 import { reviewJoinAction, updateInviteAction } from "../../../actions";
 
-export default async function CommunityInfoPage({ params }: PageProps<"/communities/[communityId]/info">) {
-  const [{ communityId }, user] = await Promise.all([params, requireUser()]);
+export default async function CommunityInfoPage({ params, searchParams }: PageProps<"/communities/[communityId]/info">) {
+  const [{ communityId }, user, { tab }] = await Promise.all([params, requireUser(), searchParams]);
   const info = await getCommunityInfo(user.id, communityId).catch((error: unknown) => {
     if (error instanceof ActionError && error.status === 404) notFound();
     throw error;
   });
-  const queue = info.admin ? await moderationQueue(user.id, communityId) : null;
-  return (
-    <div className="max-w-3xl">
-      <Link className="text-link text-sm" href={`/communities/${communityId}`}>Back to community</Link>
-      <h1 className="mt-4 text-3xl font-bold tracking-tight">{info.community.name}</h1>
-      {info.community.description && <p className="mt-3 whitespace-pre-wrap">{info.community.description}</p>}
-      {info.admin && <CommunityAdminSettings communityId={communityId} info={info} />}
+  const selected = tab === "members" || tab === "reports" ? tab : "general";
+  const controls = <CommunityMemberControls communityId={communityId} info={info} viewerId={user.id} />;
+  const queue = info.admin && selected === "reports" ? await moderationQueue(user.id, communityId) : null;
+  const general = <>
+      <CommunityAdminSettings communityId={communityId} info={info} />
       {info.admin && info.community.joinMode === "INVITE" && (
         <section className="mt-6 rounded-xl border border-[var(--border)] bg-white p-5">
           <h2 className="font-semibold">Invite code</h2>
@@ -33,15 +33,16 @@ export default async function CommunityInfoPage({ params }: PageProps<"/communit
           </div>
         </section>
       )}
-      {info.admin && info.community.joinMode === "APPROVAL" && (
+  </>;
+  const members = <>
+      {info.community.joinMode === "APPROVAL" && (
         <section className="mt-6 rounded-xl border border-[var(--border)] bg-white p-5">
           <h2 className="font-semibold">Pending requests</h2>
           {info.requests.length ? (
             <ul className="mt-3 divide-y divide-[var(--border)]">
               {info.requests.map(({ id, note, user }) => (
                 <li key={id} className="py-3">
-                  <details>
-                    <summary className="cursor-pointer">{user.name}</summary>
+                  <Disclosure label={user.name}>
                     <p className="mt-2 text-sm whitespace-pre-wrap text-[var(--muted)]">{note || "No note provided"}</p>
                     <div className="mt-3">
                       <ActionForm action={reviewJoinAction.bind(null, id)}>
@@ -51,15 +52,32 @@ export default async function CommunityInfoPage({ params }: PageProps<"/communit
                         </div>
                       </ActionForm>
                     </div>
-                  </details>
+                  </Disclosure>
                 </li>
               ))}
             </ul>
           ) : <p className="mt-2 text-sm text-[var(--muted)]">No pending requests.</p>}
         </section>
       )}
-      <CommunityMemberControls communityId={communityId} info={info} viewerId={user.id} />
-      {queue && <ModerationPanel communityId={communityId} queue={queue} />}
+      {controls}
+  </>;
+  const path = `/communities/${communityId}`;
+  return (
+    <div className="max-w-3xl">
+      <Link className="text-link text-sm" href={path}>Back to community</Link>
+      <h1 className="mt-4 text-3xl font-bold tracking-tight">{info.community.name}</h1>
+      {info.community.description && <p className="mt-3 whitespace-pre-wrap">{info.community.description}</p>}
+      {info.admin ? <div className="mt-6">
+        <RouteTabs id="admin" label="Admin panel" selected={selected} tabs={[
+          { id: "general", label: "General", href: `${path}/info?tab=general` },
+          { id: "members", label: "Members", href: `${path}/info?tab=members` },
+          { id: "reports", label: "Reports", href: `${path}/info?tab=reports` },
+        ]}>
+          {selected === "general" && general}
+          {selected === "members" && members}
+          {queue && <ModerationPanel communityId={communityId} queue={queue} />}
+        </RouteTabs>
+      </div> : controls}
     </div>
   );
 }

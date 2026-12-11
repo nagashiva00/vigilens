@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { Disclosure } from "@/components/disclosure";
 import { DelayBadge } from "@/components/issue-card";
 import { IssueEngagement } from "@/components/issue-engagement";
 import { IssueWorkForm } from "@/components/issue-work-form";
@@ -45,15 +46,14 @@ function Resolution({ issue, userId, writable }: { issue: Detail; userId: string
   return (
     <section id="resolution" className="grid gap-4 rounded-2xl border border-[var(--border)] bg-white p-5">
       <h2 className="text-lg font-semibold">{attempt.attemptNumber > 1 ? `Resolution attempt ${attempt.attemptNumber}` : "Resolution"}</h2>
-      {earlier.length > 0 && <details>
-        <summary className="cursor-pointer font-medium">{earlier.length} earlier {earlier.length === 1 ? "attempt" : "attempts"}</summary>
+      {earlier.length > 0 && <Disclosure label={`${earlier.length} earlier ${earlier.length === 1 ? "attempt" : "attempts"}`}>
         {earlier.map((item) => <article key={item.id} className="mt-3 rounded-lg border border-[var(--border)] p-4">
           <p className="text-sm font-semibold">Attempt {item.attemptNumber}</p>
           <p className="mt-2 whitespace-pre-wrap">{item.resolutionNote}</p>
           <p className="mt-2 text-sm text-[var(--muted)]">{item.reopenReason === "FLAGGED_NOT_FIXED" ? "Reopened after members flagged the fix." : item.reopenReason === "LOW_SATISFACTION" ? "Reopened after low satisfaction ratings." : ""}</p>
           <Gallery photos={item.media} title="Earlier proof" />
         </article>)}
-      </details>}
+      </Disclosure>}
       <div>
         <p className="whitespace-pre-wrap">{attempt.resolutionNote}</p>
         <Gallery photos={attempt.media} title="Resolution proof" />
