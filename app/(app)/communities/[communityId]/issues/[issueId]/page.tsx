@@ -135,8 +135,8 @@ export default async function IssueDetail({ params, searchParams }: PageProps<"/
           </div>
         </details>}
       </div>
-      {draft && <p className="rounded-lg bg-[#274539] p-3 text-sm">Not what you meant? <Link className="text-link" href={`${community}/report?draft=1`}>Go back to your draft</Link>.</p>}
-      {issue.isMerged && <p className="rounded-lg bg-[#274539] p-3 text-sm">This report was merged. {issue.mergedInto && <Link className="text-link" href={`${community}/issues/${issue.mergedInto.id}`}>Open the current issue</Link>}</p>}
+      {draft && <p className="rounded-lg bg-[#20414a] p-3 text-sm">Not what you meant? <Link className="text-link" href={`${community}/report?draft=1`}>Go back to your draft</Link>.</p>}
+      {issue.isMerged && <p className="rounded-lg bg-[#20414a] p-3 text-sm">This report was merged. {issue.mergedInto && <Link className="text-link" href={`${community}/issues/${issue.mergedInto.id}`}>Open the current issue</Link>}</p>}
       <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Link href={`${community}?tab=${sectionForStatus(issue.status)}`} className="text-link">{issue.community.name}</Link>

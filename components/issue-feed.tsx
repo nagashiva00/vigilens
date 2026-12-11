@@ -10,7 +10,7 @@ export function IssueFeed({ cards, next, delayed = false, back, empty }: {
   back?: string;
   empty: string;
 }) {
-  if (!cards.length) return <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--muted)]">{empty}</p>;
+  if (!cards.length) return <p className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-10 text-center text-sm text-[var(--muted)]">{empty}</p>;
   return (
     <div className="grid gap-4">
       {delayed ? [...SEVERITY_LABELS].reverse().map((label) => {

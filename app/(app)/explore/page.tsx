@@ -16,8 +16,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const waiting = new Set(pending.map(({ community }) => community.id));
   return (
     <div className="max-w-3xl">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold tracking-tight">Explore</h1>
+      <header className="feature-panel flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6 sm:p-8">
+        <div><h1 className="text-3xl font-bold tracking-tight">Explore</h1><p className="mt-2 text-sm text-[var(--muted)]">Find a community to take part in.</p></div>
         <Link className="text-link text-sm" href="/communities/join">Have an invite code?</Link>
       </header>
       <form className="mt-6 flex items-end gap-3" action="/explore">
@@ -26,7 +26,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       </form>
       <ul className="mt-6 grid gap-3">
         {communities.map((community) => (
-          <li key={community.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+          <li key={community.id} className="content-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
             <div>
               <Link className="text-link" href={`/communities/${community.id}`}>{community.name}</Link>
               <p className="mt-1 text-sm text-[var(--muted)]">{community.typeTag ? `${community.typeTag} · ` : ""}{community._count.memberships} members</p>

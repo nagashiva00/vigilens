@@ -1,12 +1,10 @@
-import { MapPin } from "lucide-react";
+import Image from "next/image";
 
 export function Brand() {
   return (
-    <span className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight">
-      <span className="grid size-9 place-items-center rounded-xl bg-[#dceddf] text-[#1c614b]">
-        <MapPin size={20} aria-hidden="true" />
-      </span>
-      Vigilens
+    <span className="inline-flex items-center gap-3 text-lg font-bold tracking-tight">
+      <Image src="/vigilens-logo.png" width={48} height={48} alt="" className="size-12 rounded-full object-cover ring-1 ring-[#31758a]" />
+      <span>Vigilens</span>
     </span>
   );
 }
