@@ -9,12 +9,24 @@ function localEmailOutbox() {
   return process.env.NODE_ENV === "development" && !process.env.VERCEL && process.env.VIGILENS_TEST_OUTBOX;
 }
 
-export function requireAccountEmailDelivery() {
+function requireAllowedRecipient(to: unknown, testRecipient: string) {
+  if (typeof to !== "string" || to.trim().toLowerCase() !== testRecipient.toLowerCase()) {
+    throw new ActionError(403, "Email signup and password reset are available only to the test account.");
+  }
+}
+
+export async function requireAccountEmailDelivery(request: Request) {
   if (localEmailOutbox()) return;
+  let testRecipient: string | undefined;
   try {
-    mailEnv();
+    testRecipient = mailEnv().RESEND_TEST_RECIPIENT;
   } catch {
     throw new ActionError(503, "Account email delivery is temporarily unavailable.");
+  }
+  if (testRecipient) {
+    const body: unknown = await request.clone().json();
+    const to = body && typeof body === "object" && "email" in body ? body.email : undefined;
+    requireAllowedRecipient(to, testRecipient);
   }
 }
 
@@ -31,6 +43,7 @@ export async function sendAccountEmail(to: string, link: string, purpose: "verif
     return;
   }
   const env = mailEnv();
+  if (env.RESEND_TEST_RECIPIENT) requireAllowedRecipient(to, env.RESEND_TEST_RECIPIENT);
   const verification = purpose === "verify";
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",

@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   try {
     const action = new URL(request.url).pathname.replace(/^\/api\/auth\//, "").replace(/\/$/, "");
     await rateLimitAuth(request, action);
-    if (emailActions.has(action)) requireAccountEmailDelivery();
+    if (emailActions.has(action)) await requireAccountEmailDelivery(request);
   } catch (error) {
     return apiError(error);
   }

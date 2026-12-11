@@ -18,8 +18,8 @@ const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
-export function AuthForm({ mode, token, destination = "/", googleEnabled = false }: {
-  mode: Mode; token?: string; destination?: string; googleEnabled?: boolean;
+export function AuthForm({ mode, token, destination = "/", googleEnabled = false, testEmail = false }: {
+  mode: Mode; token?: string; destination?: string; googleEnabled?: boolean; testEmail?: boolean;
 }) {
   const router = useRouter();
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
@@ -83,6 +83,7 @@ export function AuthForm({ mode, token, destination = "/", googleEnabled = false
     <>
       <h1 className="text-3xl font-bold tracking-tight">{copy.title}</h1>
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{copy.description}</p>
+      {testEmail && <p className="mt-3 text-sm text-[var(--muted)]">Email signup and password reset are currently available to the test account.</p>}
       {mode === "reset" && !token ? (
         <p className="mt-6">This link is invalid or expired. <Link className="text-link" href="/forgot-password">Request a new link</Link>.</p>
       ) : (

@@ -25,6 +25,11 @@ const googleSchema = z.object({
 const resendSchema = z.object({
   RESEND_API_KEY: z.string().min(1),
   RESEND_FROM_EMAIL: z.email(),
+  RESEND_TEST_RECIPIENT: z.email().optional(),
+}).refine(({ RESEND_FROM_EMAIL, RESEND_TEST_RECIPIENT }) => {
+  return !RESEND_FROM_EMAIL.toLowerCase().endsWith("@resend.dev") || !!RESEND_TEST_RECIPIENT;
+}, {
+  path: ["RESEND_TEST_RECIPIENT"],
 });
 
 function parseEnv<T>(schema: z.ZodType<T>, values: Record<string, string | undefined> = process.env): T {
@@ -42,7 +47,12 @@ export function authEnv() {
   const previewOrigin = VERCEL_ENV === "preview" && VERCEL_URL ? `https://${VERCEL_URL}` : undefined;
   return parseEnv(sessionSchema, { BETTER_AUTH_SECRET, BETTER_AUTH_URL: BETTER_AUTH_URL || previewOrigin });
 }
-export const mailEnv = () => parseEnv(resendSchema);
+export const isAccountEmailTest = () => Boolean(process.env.RESEND_TEST_RECIPIENT?.trim());
+
+export function mailEnv() {
+  const { RESEND_API_KEY, RESEND_FROM_EMAIL, RESEND_TEST_RECIPIENT } = process.env;
+  return parseEnv(resendSchema, { RESEND_API_KEY, RESEND_FROM_EMAIL, RESEND_TEST_RECIPIENT: RESEND_TEST_RECIPIENT?.trim() || undefined });
+}
 
 export function googleEnv() {
   const result = googleSchema.safeParse(process.env);

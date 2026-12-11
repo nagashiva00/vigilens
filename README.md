@@ -50,6 +50,8 @@ Preview browser checks run from the Vercel GitHub success event for open pull re
 
 Set `VIGILENS_PUBLIC_SUPPORT_EMAIL` to the owner-approved public contact for `/privacy`. Use the same address on the Google consent screen. For Search Console's HTML tag verification, set `GOOGLE_SITE_VERIFICATION` to the supplied tag's content value and redeploy. Verify site ownership and submit the Google app for brand verification using the public sign-in and privacy URLs.
 
+For the owner-approved hosted email test, use the Resend test sender with `RESEND_TEST_RECIPIENT` set to the authorized inbox. The app limits signup verification and password reset delivery to that inbox. To enable public email, configure a verified sender domain and remove `RESEND_TEST_RECIPIENT`.
+
 Set the Sentry DSNs for server and browser error reporting. Configure `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` in the build environment for source map upload. Pino writes job and unexpected request failures to Vercel logs. Error reports retain stack locations and omit request data, exception messages, and local variables.
 
 Before a migration, confirm the target and its Neon recovery window. Rehearse recovery on an isolated branch and verify record counts, foreign keys, and Cloudinary references before switching traffic. For an app-only regression, roll back to the previous Vercel deployment after checking it still supports the database schema. Test `/api/health`, sign-in, a community read, and an authorized write after recovery.
