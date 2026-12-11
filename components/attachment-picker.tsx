@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Film, ImagePlus, X } from "lucide-react";
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from "@/lib/constants";
 
@@ -9,8 +9,12 @@ export type AttachmentContext = {
   communityId: string | null;
   issueId: string | null;
   draftKey: string;
-  purpose: "ISSUE" | "UPDATE" | "PROOF" | "AVATAR";
+  purpose: "ISSUE" | "UPDATE" | "PROOF" | "AVATAR" | "COMMUNITY";
 };
+
+const subscribe = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
 async function providerError(response: Response) {
   const data = await response.json().catch(() => null) as { error?: string } | null;
@@ -36,6 +40,7 @@ export function AttachmentPicker({ context, attachments, onChange, onPending, ph
   videoLimit?: number;
 }) {
   const [pending, setPending] = useState(false);
+  const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const [error, setError] = useState("");
   const [processing, setProcessing] = useState<Attachment | null>(null);
   const active = useRef(false);
@@ -101,12 +106,12 @@ export function AttachmentPicker({ context, attachments, onChange, onPending, ph
 
   return (
     <fieldset className="grid gap-3">
-      <legend className="mb-2 text-sm font-semibold">{context.purpose === "PROOF" ? "Proof photos" : context.purpose === "AVATAR" ? "Profile photo" : "Attachments"} <span className="font-normal text-[var(--muted)]">Optional</span></legend>
+      <legend className="mb-2 text-sm font-semibold">{context.purpose === "PROOF" ? "Proof photos" : context.purpose === "AVATAR" ? "Profile photo" : context.purpose === "COMMUNITY" ? "Community photo" : "Attachments"} <span className="font-normal text-[var(--muted)]">Optional</span></legend>
       <div className="flex flex-wrap gap-2">
         {photoLimit > 0 && attachments.filter(({ type }) => type === "PHOTO").length < photoLimit && (
           <label className="button button-secondary relative cursor-pointer focus-within:outline-2">
             <ImagePlus size={17} aria-hidden="true" /> Add photo
-            <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" disabled={pending} onChange={(event) => {
+            <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" disabled={!ready || pending} onChange={(event) => {
               const input = event.currentTarget;
               const file = input.files?.[0];
               if (file) void upload(file, "PHOTO").finally(() => { input.value = ""; });
@@ -116,7 +121,7 @@ export function AttachmentPicker({ context, attachments, onChange, onPending, ph
         {videoLimit > 0 && attachments.filter(({ type }) => type === "VIDEO").length < videoLimit && (
           <label className="button button-secondary relative cursor-pointer focus-within:outline-2">
             <Film size={17} aria-hidden="true" /> Add video
-            <input className="sr-only" type="file" accept="video/mp4,video/quicktime,video/webm" disabled={pending} onChange={(event) => {
+            <input className="sr-only" type="file" accept="video/mp4,video/quicktime,video/webm" disabled={!ready || pending} onChange={(event) => {
               const input = event.currentTarget;
               const file = input.files?.[0];
               if (file) void upload(file, "VIDEO").finally(() => { input.value = ""; });

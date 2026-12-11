@@ -11,6 +11,7 @@ const previewFields = {
   id: true,
   name: true,
   typeTag: true,
+  photoId: true,
   description: true,
   joinMode: true,
   isArchived: true,

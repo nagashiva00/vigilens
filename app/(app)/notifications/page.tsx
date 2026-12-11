@@ -16,7 +16,7 @@ export default async function NotificationsPage() {
       {notifications.length ? (
         <ul className="mt-6 grid gap-3">
           {notifications.map((item) => (
-            <li key={item.id} className="flex flex-wrap justify-between gap-3 rounded-xl border border-[var(--border)] bg-white p-5">
+            <li key={item.id} className="flex flex-wrap justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
               <div>
                 {item.href ? <Link className="text-link text-sm" href={item.href}>{item.message}</Link> : <p className="text-sm">{item.message}</p>}
                 <time className="mt-1 block text-sm text-[var(--muted)]" dateTime={item.createdAt.toISOString()}>

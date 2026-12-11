@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   return (
     <div className="mx-auto min-h-dvh max-w-7xl md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:p-3">Skip to content</a>
+      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-[var(--surface)] focus:p-3">Skip to content</a>
       <aside className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3 md:h-dvh md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0 md:px-6 md:py-8">
         <Link href="/" aria-label="Vigilens home"><Brand /></Link>
         <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 grid grid-cols-4 border-t border-[var(--border)] bg-[var(--surface)] px-2 py-2 md:static md:mt-10 md:grid-cols-1 md:gap-1 md:border-0 md:p-0">

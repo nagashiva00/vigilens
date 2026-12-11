@@ -10,7 +10,7 @@ export function DelayBadge({ delay }: { delay: IssueCardData["delay"] }) {
   if (!delay) return null;
   const days = Math.floor(delay.milliseconds / DAY_MS);
   const duration = days ? `${days} ${days === 1 ? "day" : "days"}` : "less than a day";
-  return <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f7ecd5] px-2.5 py-1 text-xs font-medium text-[#714b17]"><Clock3 size={13} aria-hidden="true" />{delay.historical ? "Was delayed" : "Delayed"} {duration} · {STATUS_LABELS[delay.status]}</span>;
+  return <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4b3921] px-2.5 py-1 text-xs font-medium text-[#ffdc9a]"><Clock3 size={13} aria-hidden="true" />{delay.historical ? "Was delayed" : "Delayed"} {duration} · {STATUS_LABELS[delay.status]}</span>;
 }
 
 function relativeTime(date: Date, now: Date) {
@@ -31,10 +31,10 @@ export function IssueCard({ issue, back }: { issue: IssueCardData; back?: string
   const title = issueTitle(issue.description);
   const feedbackOpen = attempt && attempt.resolvedAt.getTime() + FEEDBACK_WINDOW_MS > issue.evaluatedAt.getTime();
   return (
-    <article className={`rounded-2xl border border-[var(--border)] p-4 sm:p-5 ${readOnly ? "bg-[#f8faf7]" : "bg-white"}`}>
+    <article className={`rounded-2xl border border-[var(--border)] p-4 sm:p-5 ${readOnly ? "bg-[#172122]" : "bg-[var(--surface)]"}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-auto text-sm text-[var(--muted)]">{issue.community.name}</span>
-        {issue.isHidden && <span className="rounded-full bg-[#f9e7e5] px-2.5 py-1 text-xs font-medium text-[var(--error)]">Hidden</span>}
+        {issue.isHidden && <span className="rounded-full bg-[#512d2c] px-2.5 py-1 text-xs font-medium text-[var(--error)]">Hidden</span>}
         <span className="rounded-full bg-[var(--canvas)] px-2.5 py-1 text-xs font-semibold">{STATUS_LABELS[issue.status]}{issue.status === "RESOLVED" && attempt ? ` · Attempt ${attempt.attemptNumber}` : ""}</span>
         <DelayBadge delay={issue.delay} />
       </div>

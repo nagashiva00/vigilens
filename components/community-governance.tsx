@@ -31,7 +31,7 @@ export function CommunityMemberControls({ communityId, info, viewerId }: {
 
   return (
     <>
-      <section className="mt-6 rounded-xl border border-[var(--border)] bg-white p-5">
+      <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <h2 className="font-semibold">Members</h2>
         <ul className="mt-3 divide-y divide-[var(--border)]">
           {info.members.map(({ id, role, userId, user }) => {
@@ -70,7 +70,7 @@ export function CommunityMemberControls({ communityId, info, viewerId }: {
           })}
         </ul>
       </section>
-      <section className="mt-6 rounded-xl border border-[var(--border)] bg-white p-5">
+      <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <details>
           <summary className="cursor-pointer font-semibold text-[var(--error)]">Leave community</summary>
           <div className="mt-4 max-w-md">
@@ -89,7 +89,7 @@ export function CommunityAdminSettings({ communityId, info }: { communityId: str
   const { name, description, typeTag } = info.community;
   const memberCount = info.members.length;
   return (
-    <section className="mt-6 rounded-xl border border-[var(--border)] bg-white p-5">
+    <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
       <h2 className="font-semibold">Community details</h2>
       <div className="mt-4">
         <ActionForm action={editCommunityAction.bind(null, communityId)}>

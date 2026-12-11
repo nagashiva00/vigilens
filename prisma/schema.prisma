@@ -116,6 +116,7 @@ model Community {
   name           String
   description    String?
   typeTag        String?
+  photoId        String?
   joinMode       JoinMode
   inviteCode     String?                  @unique
   isArchived     Boolean                  @default(false)
@@ -507,6 +508,7 @@ enum UploadPurpose {
   UPDATE
   PROOF
   AVATAR
+  COMMUNITY
 }
 
 model MediaUpload {

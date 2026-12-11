@@ -24,7 +24,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </RouteTabs>
         </section>
       ) : (
-        <section className="mt-7 rounded-2xl border border-[var(--border)] bg-white p-6 sm:p-8">
+        <section className="mt-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
           <h2 className="text-lg font-semibold">Join your first community</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">Find an existing community or create one for your group.</p>
           <div className="mt-5 flex flex-wrap gap-3">

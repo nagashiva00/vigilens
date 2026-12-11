@@ -15,7 +15,7 @@ import { markNotificationRead } from "@/lib/services/notifications";
 import { updateProfile } from "@/lib/services/profile";
 import { recordId } from "@/lib/validations/issue";
 import {
-  changeCommunityRole, editCommunity, leaveCommunity, proposeDissolvePoll, removeMember, voteOnDissolvePoll,
+  changeCommunityRole, editCommunity, leaveCommunity, proposeDissolvePoll, removeMember, voteOnDissolvePoll, updateCommunityPhoto,
 } from "@/lib/services/governance";
 
 export async function createCommunityAction(_: Result, form: FormData) {
@@ -91,6 +91,14 @@ export async function editCommunityAction(communityId: string, _: Result, form: 
   return perform(async (userId) => editCommunity(userId, communityId, communityDetails.parse({
     name: form.get("name"), description: form.get("description"), typeTag: form.get("typeTag"),
   })));
+}
+
+export async function updateCommunityPhotoAction(communityId: string, _: Result, form: FormData) {
+  return perform(async (userId) => {
+    const [id] = z.array(recordId).max(1).parse(form.getAll("uploadId"));
+    if (!id && form.get("removePhoto") !== "on") throw new ActionError(400, "Choose a photo or select remove.");
+    await updateCommunityPhoto(userId, communityId, id ? { id, draftKey: z.uuid().parse(form.get("draftKey")) } : null);
+  });
 }
 
 function successorFrom(form: FormData) {

@@ -10,7 +10,7 @@ export default async function InvitePage({ searchParams }: PageProps<"/communiti
     <div className="max-w-xl">
       <Link className="text-link text-sm" href="/explore">Back to Explore</Link>
       <h1 className="mt-4 text-3xl font-bold tracking-tight">Join with an invite code</h1>
-      <div className="mt-6 rounded-2xl border border-[var(--border)] bg-white p-5 sm:p-7">
+      <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
         <ActionForm action={joinInviteAction}>
           <label className="form-field">
             Invite code

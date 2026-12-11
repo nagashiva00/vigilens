@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { CommunityAdminSettings, CommunityMemberControls } from "@/components/community-governance";
+import { CommunityPhotoForm } from "@/components/community-photo-form";
 import { Disclosure } from "@/components/disclosure";
 import { ModerationPanel } from "@/components/moderation-panel";
 import { RouteTabs } from "@/components/route-tabs";
@@ -22,8 +24,9 @@ export default async function CommunityInfoPage({ params, searchParams }: PagePr
   const queue = info.admin && selected === "reports" ? await moderationQueue(user.id, communityId) : null;
   const general = <>
       <CommunityAdminSettings communityId={communityId} info={info} />
+      <CommunityPhotoForm communityId={communityId} photoId={info.community.photoId} draftKey={randomUUID()} />
       {info.admin && info.community.joinMode === "INVITE" && (
-        <section className="mt-6 rounded-xl border border-[var(--border)] bg-white p-5">
+        <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
           <h2 className="font-semibold">Invite code</h2>
           {info.inviteCode && <code className="mt-2 block break-all text-sm">{info.inviteCode}</code>}
           <div className="mt-4">
@@ -36,7 +39,7 @@ export default async function CommunityInfoPage({ params, searchParams }: PagePr
   </>;
   const members = <>
       {info.community.joinMode === "APPROVAL" && (
-        <section className="mt-6 rounded-xl border border-[var(--border)] bg-white p-5">
+        <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
           <h2 className="font-semibold">Pending requests</h2>
           {info.requests.length ? (
             <ul className="mt-3 divide-y divide-[var(--border)]">

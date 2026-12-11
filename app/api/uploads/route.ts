@@ -8,7 +8,7 @@ import { recordId } from "@/lib/validations/issue";
 const input = z.object({
   communityId: recordId.nullable(),
   issueId: recordId.nullable(),
-  purpose: z.enum(["ISSUE", "UPDATE", "PROOF", "AVATAR"]),
+  purpose: z.enum(["ISSUE", "UPDATE", "PROOF", "AVATAR", "COMMUNITY"]),
   type: z.enum(["PHOTO", "VIDEO"]),
   draftKey: z.uuid(),
   bytes: z.number().int().positive(),

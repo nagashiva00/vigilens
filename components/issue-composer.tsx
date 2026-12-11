@@ -144,7 +144,7 @@ export function IssueComposer({ actorId, communityId, communityName, initialKey,
       <h1 className="mt-4 text-3xl font-bold tracking-tight">{edit ? "Edit issue" : "Report an issue"}</h1>
       <p className="mt-2 text-sm text-[var(--muted)]">Posting in {communityName}</p>
       {retryDraft && <p role="status" className="mt-3 text-sm text-[var(--accent)]">Your saved draft is ready to continue.</p>}
-      <form onSubmit={submit} className="mt-6 grid gap-5 rounded-2xl border border-[var(--border)] bg-white p-5 sm:p-7">
+      <form onSubmit={submit} className="mt-6 grid gap-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
         <input type="hidden" name="draftKey" value={draft.key} />
         <input type="hidden" name="lat" value={draft.position?.lat ?? ""} />
         <input type="hidden" name="lng" value={draft.position?.lng ?? ""} />

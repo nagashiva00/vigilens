@@ -10,7 +10,7 @@ export async function getMediaForViewer(actorId: string, uploadId: string) {
   const asset = await db.mediaUpload.findFirst({
     where: { id: uploadId, attachedAt: { not: null } },
     select: {
-      publicId: true, type: true, format: true, purpose: true, ownerId: true,
+      publicId: true, type: true, format: true, purpose: true, ownerId: true, communityId: true,
       issueMedia: { select: { issue: { select: issueScope } } },
       attemptMedia: { select: { attempt: { select: { issue: { select: issueScope } } } } },
     },
@@ -19,6 +19,14 @@ export async function getMediaForViewer(actorId: string, uploadId: string) {
   const issue = asset.issueMedia?.issue ?? asset.attemptMedia?.attempt.issue;
   if (issue) {
     await requireIssueAccess(db, actorId, issue);
+  } else if (asset.purpose === "COMMUNITY" && asset.communityId) {
+    const community = await db.community.findFirst({
+      where: { id: asset.communityId, photoId: uploadId },
+      select: { isArchived: true, joinMode: true, memberships: { where: { userId: actorId }, select: { id: true } }, archiveReaders: { where: { userId: actorId }, select: { userId: true } } },
+    });
+    if (!community || (community.isArchived ? !community.archiveReaders.length : community.joinMode === "INVITE" && !community.memberships.length)) {
+      throw new ActionError(404, "Community photo not found.");
+    }
   } else if (asset.purpose === "AVATAR") {
     const owner = await db.user.findFirst({
       where: { id: asset.ownerId, image: `/api/media/${uploadId}` },

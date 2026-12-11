@@ -6,7 +6,7 @@ export function DissolvePoll({ communityId, poll }: { communityId: string; poll:
   const finished = poll.endsAt <= new Date();
   const deadline = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(poll.endsAt);
   return (
-    <section className="mt-6 rounded-xl border border-[var(--border)] bg-white p-5">
+    <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
       <h2 className="font-semibold">Dissolve community poll</h2>
       <p className="mt-2 text-sm text-[var(--muted)]">
         {finished ? "Voting has ended. The result is pending." : <>Voting ends <time dateTime={poll.endsAt.toISOString()}>{deadline} UTC</time>.</>}

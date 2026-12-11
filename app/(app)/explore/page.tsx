@@ -26,7 +26,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       </form>
       <ul className="mt-6 grid gap-3">
         {communities.map((community) => (
-          <li key={community.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-white p-5">
+          <li key={community.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
             <div>
               <Link className="text-link" href={`/communities/${community.id}`}>{community.name}</Link>
               <p className="mt-1 text-sm text-[var(--muted)]">{community.typeTag ? `${community.typeTag} · ` : ""}{community._count.memberships} members</p>

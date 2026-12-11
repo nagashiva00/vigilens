@@ -18,12 +18,12 @@ export default async function CommunitiesPage() {
       </header>
       <div className="mt-6 grid gap-3">
         {sorted.map(({ role, community }) => (
-          <Link key={community.id} className="block rounded-xl border border-[var(--border)] bg-white p-5 hover:border-[var(--accent)]" href={`/communities/${community.id}`}>
+          <Link key={community.id} className="block rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 hover:border-[var(--accent)]" href={`/communities/${community.id}`}>
             <span className="font-semibold">{community.name}</span>
             <span className="mt-1 block text-sm text-[var(--muted)]">
               {community.typeTag ? `${community.typeTag} · ` : ""}{role === "ADMIN" ? "Admin" : "Member"}
             </span>
-            {!!activity.get(community.id)?.unread && <span className="mt-2 inline-block rounded-full bg-[#e6f3ea] px-2.5 py-1 text-xs font-semibold text-[var(--accent)]">{activity.get(community.id)?.unread} new</span>}
+            {!!activity.get(community.id)?.unread && <span className="mt-2 inline-block rounded-full bg-[#274539] px-2.5 py-1 text-xs font-semibold text-[var(--accent)]">{activity.get(community.id)?.unread} new</span>}
           </Link>
         ))}
         {!memberships.length && <p className="text-[var(--muted)]">You haven’t joined a community yet. <Link href="/explore" className="text-link">Find one in Explore</Link>.</p>}

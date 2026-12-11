@@ -213,6 +213,8 @@ One card design is used everywhere an issue appears in a list — Home, a commun
 - **Sub-screens reached by drilling in** (a specific community, an issue's detail page, Compose, Admin Panel) use a **back-chevron** instead, since the user arrived via a specific path and should retrace it, not jump to the side menu.
 
 ### Community Screen (Active / Delayed / Resolved / Closed)
+
+The owner requested a dark palette throughout the app and an optional community photo. An administrator can upload, replace, or remove the photo from the admin panel. Show it above the community title, including in the archived community view. Use the existing verified Cloudinary upload and authorized delivery pipeline.
 A single community’s page is reached from the Communities list or from community navigation on an issue. The section mapping below also applies when a community link targets a particular issue.
 
 - **Header:** back-chevron (left) + community name (center, truncates if long) + **admin-only shield icon** (right) linking to the Admin Panel. Subtitle line below the name shows member count + community type tag (e.g., "128 members · Apartment") — display-only, not interactive in MVP.

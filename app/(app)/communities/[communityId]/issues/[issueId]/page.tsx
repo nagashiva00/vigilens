@@ -44,7 +44,7 @@ function Resolution({ issue, userId, writable }: { issue: Detail; userId: string
   const own = attempt.ratings[0];
   const flagged = attempt.flags.some((flag) => flag.userId === userId);
   return (
-    <section id="resolution" className="grid gap-4 rounded-2xl border border-[var(--border)] bg-white p-5">
+    <section id="resolution" className="grid gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
       <h2 className="text-lg font-semibold">{attempt.attemptNumber > 1 ? `Resolution attempt ${attempt.attemptNumber}` : "Resolution"}</h2>
       {earlier.length > 0 && <Disclosure label={`${earlier.length} earlier ${earlier.length === 1 ? "attempt" : "attempts"}`}>
         {earlier.map((item) => <article key={item.id} className="mt-3 rounded-lg border border-[var(--border)] p-4">
@@ -116,7 +116,7 @@ export default async function IssueDetail({ params, searchParams }: PageProps<"/
         <Link className="text-link text-sm" href={back}>Back</Link>
         {!issue.archived && !issue.isMerged && <details className="relative">
           <summary className="cursor-pointer text-sm font-semibold">Issue options</summary>
-          <div className="absolute right-0 z-10 mt-2 grid w-64 gap-3 rounded-xl border border-[var(--border)] bg-white p-4 shadow">
+          <div className="absolute right-0 z-10 mt-2 grid w-64 gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow">
             {author && issue.status === "OPEN" && <>
               {!issue.isHidden && <Link className="text-link text-sm" href={`${href}/edit`}>Edit issue</Link>}
               <details><summary className="cursor-pointer text-sm text-[var(--error)]">Delete issue</summary>
@@ -135,9 +135,9 @@ export default async function IssueDetail({ params, searchParams }: PageProps<"/
           </div>
         </details>}
       </div>
-      {draft && <p className="rounded-lg bg-[#e6f3ea] p-3 text-sm">Not what you meant? <Link className="text-link" href={`${community}/report?draft=1`}>Go back to your draft</Link>.</p>}
-      {issue.isMerged && <p className="rounded-lg bg-[#e6f3ea] p-3 text-sm">This report was merged. {issue.mergedInto && <Link className="text-link" href={`${community}/issues/${issue.mergedInto.id}`}>Open the current issue</Link>}</p>}
-      <article className="rounded-2xl border border-[var(--border)] bg-white p-5 sm:p-7">
+      {draft && <p className="rounded-lg bg-[#274539] p-3 text-sm">Not what you meant? <Link className="text-link" href={`${community}/report?draft=1`}>Go back to your draft</Link>.</p>}
+      {issue.isMerged && <p className="rounded-lg bg-[#274539] p-3 text-sm">This report was merged. {issue.mergedInto && <Link className="text-link" href={`${community}/issues/${issue.mergedInto.id}`}>Open the current issue</Link>}</p>}
+      <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Link href={`${community}?tab=${sectionForStatus(issue.status)}`} className="text-link">{issue.community.name}</Link>
           <span className="rounded-full bg-[var(--canvas)] px-2.5 py-1 text-xs font-semibold">{STATUS_LABELS[issue.status]}{issue.status === "RESOLVED" && (issue.attempts[0]?.attemptNumber ?? 0) > 1 ? ` · Attempt ${issue.attempts[0].attemptNumber}` : ""}</span>
@@ -162,7 +162,7 @@ export default async function IssueDetail({ params, searchParams }: PageProps<"/
         </section>}
         <div className="mt-5"><IssueEngagement issueId={issueId} href={href} stats={issue.stats} hasUpvoted={issue.hasUpvoted} readOnly={!writable} draft={draft} /></div>
       </article>
-      {admin && <section className="grid gap-3 rounded-2xl border border-[var(--border)] bg-white p-5">
+      {admin && <section className="grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <h2 className="text-lg font-semibold">Admin actions</h2>
         {issue.status === "OPEN" && <ActionForm action={statusAction}><input type="hidden" name="next" value="ACKNOWLEDGED" /><input type="hidden" name="draftKey" value={randomUUID()} /><div><SubmitButton>Acknowledge</SubmitButton></div></ActionForm>}
         {issue.status === "ACKNOWLEDGED" && <details><summary className="cursor-pointer font-medium">Start work</summary><div className="mt-3"><IssueWorkForm mode="progress" communityId={communityId} issueId={issueId} draftKey={randomUUID()} action={statusAction} priorEstimate={Boolean(issue.inProgressEstimatedAt)} /></div></details>}
@@ -171,11 +171,11 @@ export default async function IssueDetail({ params, searchParams }: PageProps<"/
         <details><summary className="cursor-pointer font-medium">Mark not actionable</summary><div className="mt-3"><IssueWorkForm mode="not-actionable" communityId={communityId} issueId={issueId} draftKey={randomUUID()} action={statusAction} /></div></details>
       </section>}
       {issue.attempts.length > 0 && <Resolution issue={issue} userId={user.id} writable={writable} />}
-      {author && writable && issue.status !== "OPEN" && <section id="add-update" className="rounded-2xl border border-[var(--border)] bg-white p-5">
+      {author && writable && issue.status !== "OPEN" && <section id="add-update" className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <h2 className="mb-3 text-lg font-semibold">Add update</h2>
         <IssueWorkForm mode="update" communityId={communityId} issueId={issueId} draftKey={randomUUID()} action={appendUpdateAction.bind(null, issueId)} photoLimit={Math.max(0, 5 - photos.length)} videoLimit={Math.max(0, 1 - videos.length)} />
       </section>}
-      {related.length > 0 && <details className="rounded-2xl border border-[var(--border)] bg-white p-5">
+      {related.length > 0 && <details className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <summary className="cursor-pointer font-semibold">Suggest a duplicate</summary>
         <div className="mt-3"><ActionForm action={suggestDuplicateAction.bind(null, issueId)}>
           <label className="form-field">Related active issue<select name="targetId" required defaultValue=""><option value="" disabled>Choose an issue</option>
@@ -183,7 +183,7 @@ export default async function IssueDetail({ params, searchParams }: PageProps<"/
           </select></label><div><SubmitButton secondary>Send suggestion</SubmitButton></div>
         </ActionForm></div>
       </details>}
-      <section id="comments" className="grid gap-3 rounded-2xl border border-[var(--border)] bg-white p-5">
+      <section id="comments" className="grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <h2 className="text-lg font-semibold">Comments</h2>
         {!issue.comments.length && <p className="text-sm text-[var(--muted)]">No comments yet.</p>}
         {issue.comments.map((comment) => <article key={comment.id} className="border-b border-[var(--border)] pb-3">

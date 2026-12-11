@@ -12,7 +12,7 @@ const reasons = {
 export function ModerationPanel({ communityId, queue }: { communityId: string; queue: Awaited<ReturnType<typeof moderationQueue>> }) {
   const path = (id: string) => `/communities/${communityId}/issues/${id}`;
   return (
-    <section className="mt-6 grid gap-5 rounded-xl border border-[var(--border)] bg-white p-5">
+    <section className="mt-6 grid gap-5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
       <div>
         <h2 className="text-lg font-semibold">Reports</h2>
         {!queue.reports.length && <p className="mt-2 text-sm text-[var(--muted)]">No open reports.</p>}

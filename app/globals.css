@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
-  --canvas: #f6f8f4;
-  --surface: #fff;
-  --ink: #172a23;
-  --muted: #53665d;
-  --border: #d9e2da;
-  --accent: #1c614b;
-  --accent-hover: #174f3d;
-  --error: #932525;
+  color-scheme: dark;
+  --canvas: #0e1719;
+  --surface: #192529;
+  --ink: #edf5ef;
+  --muted: #b2c3ba;
+  --border: #35494a;
+  --accent: #8cdbad;
+  --accent-hover: #b6ebc9;
+  --error: #ffaca5;
 }
 
 body {
@@ -53,7 +53,7 @@ body {
   border: 1px solid transparent;
   border-radius: 0.5rem;
   background: var(--accent);
-  color: white;
+  color: #10251b;
   padding: 0.625rem 1rem;
   font-size: 0.875rem;
   font-weight: 650;
@@ -79,7 +79,7 @@ body {
 }
 
 .auth-panel {
-  background-color: #163e32;
-  background-image: radial-gradient(circle at 35% 22%, #285b48 0%, transparent 58%),
-    linear-gradient(140deg, transparent 55%, #1d4e3d 100%);
+  background-color: #102820;
+  background-image: radial-gradient(circle at 35% 22%, #285141 0%, transparent 58%),
+    linear-gradient(140deg, transparent 55%, #152e26 100%);
 }

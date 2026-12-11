@@ -27,9 +27,13 @@ async function authorizeIntent(db: Prisma.TransactionClient, intent: Intent) {
     return;
   }
   if (!communityId) throw new ActionError(400, "Select a community.");
-  await requireRole(db, ownerId, communityId);
+  await requireRole(db, ownerId, communityId, purpose === "COMMUNITY" ? "ADMIN" : "MEMBER");
   const community = await db.community.findUniqueOrThrow({ where: { id: communityId } });
   if (community.isArchived) throw new ActionError(409, "This community is archived.");
+  if (purpose === "COMMUNITY") {
+    if (type !== "PHOTO" || issueId) throw new ActionError(400, "A community photo must be an image.");
+    return;
+  }
   if (purpose === "ISSUE" && !issueId) return;
   const issue = issueId ? await db.issue.findFirst({ where: { id: issueId, communityId } }) : null;
   if (!issue) throw new ActionError(404, "Issue not found.");
@@ -63,7 +67,7 @@ export async function startUpload(intent: Intent, declaredBytes: number) {
         },
       }),
     ]);
-    const maxInDraft = intent.purpose === "AVATAR" ? 1
+    const maxInDraft = intent.purpose === "AVATAR" || intent.purpose === "COMMUNITY" ? 1
       : intent.type === "PHOTO" ? MAX_ISSUE_PHOTOS : MAX_ISSUE_VIDEOS;
     if (recent >= 36 || inDraft >= maxInDraft + 2) {
       throw new ActionError(409, "You have reached the upload limit. Reuse an existing attachment or try again later.");

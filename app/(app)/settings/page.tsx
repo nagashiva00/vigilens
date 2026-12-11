@@ -17,7 +17,7 @@ export default async function SettingsPage() {
   return (
     <div className="max-w-2xl">
       <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-      <section className="mt-6 rounded-2xl border border-[var(--border)] bg-white p-5 sm:p-7">
+      <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
         <h2 className="font-semibold">Signed-in devices</h2>
         <ul className="mt-3 divide-y divide-[var(--border)]">
           {sessions.map((session) => (
