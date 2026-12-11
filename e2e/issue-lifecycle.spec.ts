@@ -110,3 +110,55 @@ test("a moderator can hide and unhide a reported issue without exposing it to an
     await Promise.all([admin.close(), member.close()]);
   }
 });
+
+test("a duplicate merge preserves distinct participation and the original issue link", async ({ browser }) => {
+  test.setTimeout(360_000);
+  test.skip(!password, "A synthetic account password is required.");
+  const admin = await browser.newPage({ baseURL: origin });
+  const member = await browser.newPage({ baseURL: origin });
+  try {
+    await authenticate(admin, "admin");
+    await authenticate(member, "member");
+    const suffix = randomUUID().slice(0, 8);
+    const targetTitle = `Library stairs QA ${suffix}`;
+    const sourceTitle = `Loose library stair QA ${suffix}`;
+    const target = await postIssue(admin, targetTitle);
+    const source = await postIssue(member, sourceTitle);
+
+    await member.getByRole("button", { name: "Affects me too" }).click();
+    await expect(member.getByRole("button", { name: "Affects me too" })).toHaveText("1");
+    await member.getByRole("textbox", { name: "Add a comment" }).fill("The third step moves when stepped on.");
+    await member.getByRole("button", { name: "Post comment", exact: true }).click();
+    await expect(member.getByRole("paragraph").filter({ hasText: /^The third step moves when stepped on\.$/ })).toBeVisible();
+    await member.getByText("Suggest a duplicate", { exact: true }).click();
+    const suggestedTarget = member.getByRole("combobox", { name: "Related active issue", exact: true });
+    await suggestedTarget.selectOption({ label: targetTitle });
+    await member.getByRole("button", { name: "Send suggestion", exact: true }).click();
+    await expect(suggestedTarget).toHaveValue("");
+
+    await member.goto(target);
+    await member.getByRole("button", { name: "Affects me too" }).click();
+    await expect(member.getByRole("button", { name: "Affects me too" })).toHaveText("1");
+    await admin.goto(source);
+    await admin.getByRole("button", { name: "Affects me too" }).click();
+    await expect(admin.getByRole("button", { name: "Affects me too" })).toHaveText("2");
+    await admin.getByRole("button", { name: "Moderate · 1 rating", exact: true }).click();
+    await admin.getByRole("button", { name: "Critical", exact: true }).click();
+    await expect(admin.getByRole("button", { name: "Major · 2 ratings", exact: true })).toBeVisible();
+
+    await admin.goto("/communities/seed-vigilens-community/info");
+    await admin.getByText("Duplicate suggestions", { exact: true }).click();
+    const suggestion = admin.getByRole("article").filter({ hasText: sourceTitle });
+    await suggestion.getByRole("textbox", { name: "Reason for merging" }).fill("Both reports describe the same step.");
+    await suggestion.getByRole("button", { name: "Confirm merge", exact: true }).click();
+    await expect(suggestion).toHaveCount(0);
+    await member.goto(source);
+    await member.getByRole("link", { name: "Open the current issue", exact: true }).click();
+    await expect(member.getByRole("heading", { name: targetTitle, exact: true })).toBeVisible();
+    await expect(member.getByRole("button", { name: "Affects me too" })).toHaveText("2");
+    await expect(member.getByRole("button", { name: "Moderate · 2 ratings", exact: true })).toHaveAttribute("title", "Median severity 2 out of 4");
+    await expect(member.getByText("From a merged report", { exact: true })).toBeVisible();
+  } finally {
+    await Promise.all([admin.close(), member.close()]);
+  }
+});
