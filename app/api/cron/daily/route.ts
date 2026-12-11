@@ -1,4 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { captureException } from "@sentry/nextjs";
+import { logger } from "@/lib/logger";
 import { finalizeDissolvePoll, listDuePolls } from "@/lib/services/governance";
 import { closeElapsedResolution, listExpiredResolutions, listOverdueIssues, sendDelayAlert } from "@/lib/services/issue-lifecycle";
 import { cleanExpiredUpload, expiredUploadCandidates } from "@/lib/services/uploads";
@@ -37,10 +39,13 @@ export async function GET(request: Request) {
       if (!work[index] || Date.now() >= stopAt) continue;
       try {
         if (await work[index]()) results[result]++;
-      } catch {
+      } catch (error) {
         failures++;
+        logger.error({ context: "daily-job", task: result }, "Daily task failed");
+        if (process.env.SENTRY_DSN) captureException(error);
       }
     }
   }
+  logger.info({ context: "daily-job", ...results, failures }, "Daily job finished");
   return Response.json({ ...results, failures }, { status: failures ? 500 : 200, headers });
 }

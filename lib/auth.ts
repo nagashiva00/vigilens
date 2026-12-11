@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { authEnv, googleEnv, mailEnv } from "@/lib/env";
 import { getPrisma } from "@/lib/prisma";
 import { sendAccountEmail } from "@/lib/email";
+import { logger } from "@/lib/logger";
 
 function createAuth() {
   const env = authEnv();
@@ -16,6 +17,10 @@ function createAuth() {
     secret: env.BETTER_AUTH_SECRET,
     database: prismaAdapter(getPrisma(), { provider: "postgresql" }),
     session: { cookieCache: { enabled: false } },
+    logger: {
+      level: "error",
+      log: () => logger.error({ context: "auth" }, "Authentication service failure"),
+    },
     advanced: {
       backgroundTasks: { handler: (task) => after(task) },
     },
