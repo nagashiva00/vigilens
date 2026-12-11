@@ -39,6 +39,7 @@ export function uploadSignature(publicId: string, type: MediaType) {
   const resource = type === "PHOTO" ? "image" : "video";
   const fields = {
     public_id: publicId,
+    asset_folder: publicId.slice(0, publicId.lastIndexOf("/")),
     type: "authenticated",
     async: "true",
     overwrite: "false",

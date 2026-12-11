@@ -2,11 +2,7 @@
 
 import { z } from "zod";
 import { performAction, type ActionResult } from "@/lib/action-result";
-import { ActionError } from "@/lib/errors";
-import { issueTitle } from "@/lib/issue-rules";
-import { getSession } from "@/lib/session";
 import { reviseIssueEstimate, setIssueStatus, submitIssueFeedback } from "@/lib/services/issue-lifecycle";
-import { suggestIssues } from "@/lib/services/issue-queries";
 import {
   addIssueComment, appendIssueUpdate, changeIssueComment, createIssue, deleteOpenIssue,
   editIssue, setIssueSeverity, setIssueUpvote,
@@ -131,18 +127,4 @@ export async function reviewDuplicateAction(suggestionId: string, _: ActionResul
     const merge = z.enum(["merge", "dismiss"]).parse(form.get("decision")) === "merge";
     await reviewDuplicate(userId, suggestionId, merge, merge ? reason.parse(form.get("reason")) : "");
   });
-}
-
-export async function findPossibleDuplicates(communityId: string, description: string) {
-  const session = await getSession();
-  if (!session) return [];
-  try {
-    const results = await suggestIssues(session.user.id, recordId.parse(communityId), z.string().max(4000).parse(description));
-    return results.map(({ id, description, status, createdAt, _count }) => ({
-      id, title: issueTitle(description), status, postedAt: createdAt.toISOString(), votes: _count.upvotes,
-    }));
-  } catch (error) {
-    if (error instanceof ActionError || error instanceof z.ZodError) return [];
-    throw error;
-  }
 }

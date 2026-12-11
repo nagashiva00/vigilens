@@ -106,7 +106,8 @@ export async function verifyUpload(ownerId: string, uploadId: string) {
   if (asset.type !== "authenticated" || asset.public_id !== upload.publicId || asset.resource_type !== resource_type ||
       !asset.asset_id || !Number.isInteger(asset.bytes) || asset.bytes < 1 || asset.bytes > maxBytes ||
       !FORMATS[upload.type].includes(asset.format) ||
-      (upload.type === "VIDEO" && (!asset.duration || asset.duration > MAX_VIDEO_SECONDS))) {
+      (upload.type === "VIDEO" && (!asset.duration || asset.duration < 0 || asset.duration > MAX_VIDEO_SECONDS))) {
+    await db.mediaUpload.updateMany({ where: { id: uploadId, attachedAt: null }, data: { expiresAt: new Date() } });
     throw new ActionError(400, "The file doesn’t meet the required format, size, or duration.");
   }
   const updated = await db.mediaUpload.updateMany({

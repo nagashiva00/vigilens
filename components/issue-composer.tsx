@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState, type FormEvent } from "react";
 import { MapPin, X } from "lucide-react";
-import { createIssueAction, editIssueAction, findPossibleDuplicates } from "@/app/(app)/issue-actions";
+import { createIssueAction, editIssueAction } from "@/app/(app)/issue-actions";
 import { AttachmentPicker, type Attachment } from "@/components/attachment-picker";
 import type { Place } from "@/components/location-map";
 import { clearIssueDraft, issueDraftStorageKey } from "@/lib/draft-storage";
 import { MAX_ISSUE_PHOTOS, MAX_ISSUE_VIDEOS } from "@/lib/constants";
-import { SEVERITY_LABELS, STATUS_LABELS } from "@/lib/issue-rules";
+import { SEVERITY_LABELS, STATUS_LABELS, type IssueStatus } from "@/lib/issue-rules";
 
 const LocationMap = dynamic(() => import("@/components/location-map"), { ssr: false });
 const levels = ["MINOR", "MODERATE", "MAJOR", "CRITICAL"] as const;
@@ -24,7 +24,7 @@ type Draft = {
   attachments: Attachment[];
 };
 
-type Suggestions = Awaited<ReturnType<typeof findPossibleDuplicates>>;
+type Suggestion = { id: string; title: string; status: IssueStatus; postedAt: string; votes: number };
 
 export function IssueComposer({ actorId, communityId, communityName, initialKey, edit, retryDraft }: {
   actorId: string;
@@ -40,7 +40,7 @@ export function IssueComposer({ actorId, communityId, communityName, initialKey,
     key: initialKey, description: edit?.description ?? "", location: edit?.location ?? "",
     severity: "", position: edit?.position ?? null, attachments: [],
   });
-  const [suggestions, setSuggestions] = useState<Suggestions>([]);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [showMap, setShowMap] = useState(false);
   const [geoError, setGeoError] = useState("");
@@ -73,14 +73,19 @@ export function IssueComposer({ actorId, communityId, communityName, initialKey,
 
   useEffect(() => {
     if (edit || draft.description.trim().length < 12) return;
-    let stale = false;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       if (submitting.current) return;
-      void findPossibleDuplicates(communityId, draft.description).then((matches) => {
-        if (!stale) setSuggestions(matches);
+      void fetch("/api/issue-suggestions", {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
+        body: JSON.stringify({ communityId, description: draft.description }),
+      }).then(async (response) => {
+        if (!response.ok) return;
+        const matches = await response.json() as Suggestion[];
+        if (!controller.signal.aborted && !submitting.current) setSuggestions(matches);
       }).catch(() => {});
     }, 400);
-    return () => { stale = true; clearTimeout(timer); };
+    return () => { controller.abort(); clearTimeout(timer); };
   }, [communityId, draft.description, edit]);
 
   function pick(position: Place) {

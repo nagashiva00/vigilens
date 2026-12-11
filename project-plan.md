@@ -168,6 +168,7 @@ No single person can unilaterally erase accountability. Every destructive or pow
 - Show a moderation report's filer identity only to that filer. Omit the community-wide aggregate hide count.
 - Allow satisfaction rating edits during the feedback window and recheck reopen thresholds after an edit.
 - Require a reason and record an audit entry when an existing estimate is replaced after reopening.
+- Verify video size and duration against Cloudinary asset metadata before attaching it. Keep rejected uploads inaccessible and remove them through orphan cleanup.
 
 ---
 
@@ -591,7 +592,7 @@ Server Components call read services directly. Server Actions validate inputs, t
 - **Photos:** up to 5 per issue, max 10MB each
 - **Video:** 1 per issue, max 60 seconds / 50MB
 
-**Security note (expanded in Point 7):** the Cloudinary upload preset must enforce file type and size limits **server-side**, not rely on client-side validation alone — a modified client could otherwise bypass these stated limits entirely.
+**Security note (expanded in Point 7):** use signed Cloudinary presets with allowed formats and authenticated storage. Cloudinary applies account-level upload size limits. The application checks the provider’s recorded size and duration before claiming an asset, denies delivery before attachment, and removes rejected uploads through orphan cleanup. [Cloudinary upload presets](https://cloudinary.com/documentation/upload_presets)
 
 **Verification before attachment.** Authorize the upload intent for the actor, community and purpose (issue, proof or avatar). Validate the provider’s asset identity, type, bytes and video duration server-side. Count all attachments when committing the parent, including photos added later. Attach an asset only to its intended parent and once. Keep the draft on error and retry or remove an orphan after its upload authorization expires.
 
