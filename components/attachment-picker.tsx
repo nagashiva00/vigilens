@@ -107,7 +107,9 @@ export function AttachmentPicker({ context, attachments, onChange, onPending, ph
           <label className="button button-secondary relative cursor-pointer focus-within:outline-2">
             <ImagePlus size={17} aria-hidden="true" /> Add photo
             <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" disabled={pending} onChange={(event) => {
-              const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void upload(file, "PHOTO");
+              const input = event.currentTarget;
+              const file = input.files?.[0];
+              if (file) void upload(file, "PHOTO").finally(() => { input.value = ""; });
             }} />
           </label>
         )}
@@ -115,7 +117,9 @@ export function AttachmentPicker({ context, attachments, onChange, onPending, ph
           <label className="button button-secondary relative cursor-pointer focus-within:outline-2">
             <Film size={17} aria-hidden="true" /> Add video
             <input className="sr-only" type="file" accept="video/mp4,video/quicktime,video/webm" disabled={pending} onChange={(event) => {
-              const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void upload(file, "VIDEO");
+              const input = event.currentTarget;
+              const file = input.files?.[0];
+              if (file) void upload(file, "VIDEO").finally(() => { input.value = ""; });
             }} />
           </label>
         )}
