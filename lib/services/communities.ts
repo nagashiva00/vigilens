@@ -11,11 +11,19 @@ const previewFields = {
   id: true,
   name: true,
   typeTag: true,
+  photoId: true,
   description: true,
   joinMode: true,
   isArchived: true,
   _count: { select: { memberships: true } },
 } satisfies Prisma.CommunitySelect;
+
+export async function recordCommunityVisit(userId: string, communityId: string) {
+  await getPrisma().communityMembership.updateMany({
+    where: { userId, communityId, community: { isArchived: false } },
+    data: { lastVisitedAt: new Date() },
+  });
+}
 
 export function createCommunity(userId: string, data: z.output<typeof newCommunity>) {
   return getPrisma().community.create({

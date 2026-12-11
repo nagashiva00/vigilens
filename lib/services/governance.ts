@@ -6,6 +6,7 @@ import { ActionError } from "@/lib/errors";
 import { getPrisma } from "@/lib/prisma";
 import { findMembership, inCommunityTransaction, requireRole } from "@/lib/services/access";
 import { dissolveOutcome, dissolveQuorum } from "@/lib/services/poll-rules";
+import { claimUploads } from "@/lib/services/issue-media";
 import type { communityDetails } from "@/lib/validations/community";
 
 async function activeCommunity(db: Prisma.TransactionClient, communityId: string) {
@@ -22,6 +23,22 @@ export function editCommunity(adminId: string, communityId: string, data: z.outp
     await db.auditLog.create({
       data: { communityId, actorId: adminId, targetId: communityId, action: "EDIT_COMMUNITY" },
     });
+  });
+}
+
+export function updateCommunityPhoto(adminId: string, communityId: string, photo: { id: string; draftKey: string } | null) {
+  return inCommunityTransaction(communityId, async (db) => {
+    await requireRole(db, adminId, communityId, "ADMIN");
+    const community = await activeCommunity(db, communityId);
+    const now = new Date();
+    if (photo) {
+      await claimUploads(db, { actorId: adminId, communityId, issueId: null, draftKey: photo.draftKey, purpose: "COMMUNITY" }, [photo.id], now);
+    }
+    await db.community.update({ where: { id: communityId }, data: { photoId: photo?.id ?? null } });
+    if (community.photoId) {
+      await db.mediaUpload.updateMany({ where: { id: community.photoId, communityId, purpose: "COMMUNITY" }, data: { attachedAt: null, expiresAt: now } });
+    }
+    await db.auditLog.create({ data: { communityId, actorId: adminId, targetId: communityId, action: "EDIT_COMMUNITY" } });
   });
 }
 
@@ -212,9 +229,10 @@ async function settlePoll(db: Prisma.TransactionClient, poll: DissolvePoll, now:
   });
   await db.auditLog.create({
     data: {
-      communityId: poll.communityId, actorId: poll.proposedById, targetId: poll.id,
+      communityId: poll.communityId, actorId: null, targetId: poll.id,
       action: "FINALIZE_DISSOLVE",
-      reason: `${reason}. Electorate ${poll.eligibleCount}, quorum ${poll.requiredVotes}, Yes ${yes}, No ${no}.`,
+      reason,
+      details: { electorate: poll.eligibleCount, quorum: poll.requiredVotes, yes, no, status },
     },
   });
   if (memberIds.length) {

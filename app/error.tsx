@@ -1,6 +1,12 @@
 "use client";
 
-export default function ErrorPage({ reset }: { reset: () => void }) {
+import { captureException } from "@sentry/nextjs";
+import { useEffect } from "react";
+
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN && !error.digest) captureException(error);
+  }, [error]);
   return (
     <main className="mx-auto max-w-xl p-8">
       <h1 className="text-2xl font-bold">Something went wrong</h1>

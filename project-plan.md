@@ -2,7 +2,7 @@
 
 A build guide for the mobile-first community reporting web app. Points 1–13 preserve the screen designs, product rules and technical decisions.
 
-**Reading path.** Start with the glossary and Points 1–3 for product behavior. Read Points 4–8 together when implementing a feature. Points 9–13 cover testing, deployment and operations. The [build sequence and handoff](#build-sequence-and-handoff) ties each stage to its prerequisites and acceptance checks. The owner explicitly excluded Point 14 (Legal/Privacy).
+**Reading path.** Start with the glossary and Points 1–3 for product behavior. Read Points 4–8 together when implementing a feature. Points 9–13 cover testing, deployment and operations. The [build sequence and handoff](#build-sequence-and-handoff) ties each stage to its prerequisites and acceptance checks. Point 14 (Legal/Privacy) is outside the plan except for the owner-approved public privacy policy and domain verification required for Google sign-in.
 
 **Decision status.** Confirmed decisions are the implementation baseline. An **open decision** needs an owner choice. A **feasibility check** tests a selected service against a requirement. An **optional alternative** is a proposal that requires a recorded choice before adoption. See [Open Items / Deferred Decisions](#open-items--deferred-decisions) for the affected work.
 
@@ -168,6 +168,7 @@ No single person can unilaterally erase accountability. Every destructive or pow
 - Show a moderation report's filer identity only to that filer. Omit the community-wide aggregate hide count.
 - Allow satisfaction rating edits during the feedback window and recheck reopen thresholds after an edit.
 - Require a reason and record an audit entry when an existing estimate is replaced after reopening.
+- Verify video size and duration against Cloudinary asset metadata before attaching it. Keep rejected uploads inaccessible and remove them through orphan cleanup.
 
 ---
 
@@ -212,6 +213,8 @@ One card design is used everywhere an issue appears in a list — Home, a commun
 - **Sub-screens reached by drilling in** (a specific community, an issue's detail page, Compose, Admin Panel) use a **back-chevron** instead, since the user arrived via a specific path and should retrace it, not jump to the side menu.
 
 ### Community Screen (Active / Delayed / Resolved / Closed)
+
+The owner requested a dark palette throughout the app and an optional community photo. An administrator can upload, replace, or remove the photo from the admin panel. Show it above the community title, including in the archived community view. Use the existing verified Cloudinary upload and authorized delivery pipeline.
 A single community’s page is reached from the Communities list or from community navigation on an issue. The section mapping below also applies when a community link targets a particular issue.
 
 - **Header:** back-chevron (left) + community name (center, truncates if long) + **admin-only shield icon** (right) linking to the Admin Panel. Subtitle line below the name shows member count + community type tag (e.g., "128 members · Apartment") — display-only, not interactive in MVP.
@@ -405,7 +408,7 @@ Drilling into a screen, or opening Compose as a modal on desktop, should move ke
 
 1. **Entry:** issue marked Resolved → notification to the reporter and everyone who reacted (upvoted/commented) → opens the resolved issue's detail page. Issue enters the **Resolved** section with a 14-day feedback window.
 2. **Detail page shows:** description + update log, current attempt's resolution note, proof photos, satisfaction ratings/flags so far
-3. **Rate satisfaction:** labeled chips (Poor / Fair / Good / Great / Excellent), same tap-to-select pattern as severity — not stars — + optional comment, one per member per attempt. Editability is open (see Open Items)
+3. **Rate satisfaction:** labeled chips (Poor / Fair / Good / Great / Excellent) and an optional comment. Members can edit their single rating per attempt until the feedback window ends. Recheck the reopen thresholds after an edit.
 4. **Flag "not actually fixed":** requires a reason, submitted against the current attempt
 5. **Reopen evaluation, within the 14-day window:**
    - **Minimum participation guard:** at least **4** total responses (ratings + flags combined) before evaluating anything
@@ -525,6 +528,8 @@ lib/
 - Set `emailAndPassword.enabled`, `emailAndPassword.requireEmailVerification` and `emailAndPassword.revokeSessionsOnPasswordReset` to `true`. Set `emailVerification.sendOnSignUp: true` and deliver the library-generated URL via Resend from `emailVerification.sendVerificationEmail`. Enable recovery with the Better Auth `sendResetPassword` callback and a same-origin reset page. Preserve the library's token validation and expiry. A successful reset revokes existing sessions. Password-reset requests get a generic response for both existing and unknown addresses. Schedule email dispatch with the serverless runtime's supported background hook and keep credentials and links out of logs. [Email and password](https://better-auth.com/docs/authentication/email-password)
 - Configure `socialProviders.google` with the environment-specific OAuth client ID and secret. Register the exact `<BETTER_AUTH_URL>/api/auth/callback/google` URI in Google Cloud. Set `socialProviders.google.requireEmailVerification: true` and use Better Auth's standard verified-email linking flow. Keep the trusted-provider override unset so matching unverified provider emails cannot force-link accounts. Test signing in through both methods for the same verified identity and confirm that a linked account keeps the same application user ID and memberships. [Google sign-in](https://better-auth.com/docs/authentication/google) and [provider verification](https://better-auth.com/docs/concepts/oauth#requireemailverification) · [Account linking](https://better-auth.com/docs/concepts/users-accounts)
 - Validate `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY` and the configured `RESEND_FROM_EMAIL` sender in `lib/env.ts`. Use environment-specific secrets, HTTPS for hosted environments, and exact trusted origins where additional origins are needed. Use a stable, registered preview origin for Google OAuth checks and isolated test data and mail. The production email flows require a verified Resend sender domain. See Points 7 and 12.
+- Link the public `/privacy` page from the sign-in and signup pages. Describe the app’s actual Google data use and use the owner's approved public support address on the page and the Google consent screen. Verify the deployed domain and submit the app for [Google brand verification](https://developers.google.com/identity/verification/authentication-verification).
+- The owner approved initial hosted email testing with Resend’s free test sender and one authorized inbox. Reject signup and password-reset requests for other addresses before account writes in this mode. Public email delivery requires a verified sender domain.
 
 #### Acceptance checks
 
@@ -591,7 +596,7 @@ Server Components call read services directly. Server Actions validate inputs, t
 - **Photos:** up to 5 per issue, max 10MB each
 - **Video:** 1 per issue, max 60 seconds / 50MB
 
-**Security note (expanded in Point 7):** the Cloudinary upload preset must enforce file type and size limits **server-side**, not rely on client-side validation alone — a modified client could otherwise bypass these stated limits entirely.
+**Security note (expanded in Point 7):** use signed Cloudinary presets with allowed formats and authenticated storage. Cloudinary applies account-level upload size limits. The application checks the provider’s recorded size and duration before claiming an asset, denies delivery before attachment, and removes rejected uploads through orphan cleanup. [Cloudinary upload presets](https://cloudinary.com/documentation/upload_presets)
 
 **Verification before attachment.** Authorize the upload intent for the actor, community and purpose (issue, proof or avatar). Validate the provider’s asset identity, type, bytes and video duration server-side. Count all attachments when committing the parent, including photos added later. Attach an asset only to its intended parent and once. Keep the draft on error and retry or remove an orphan after its upload authorization expires.
 
@@ -1019,7 +1024,7 @@ model SatisfactionRating {
   @@index([attemptId])
 }
 ```
-**Editable (`updatedAt` present) — inferred from the consistent pattern across every other rating type**, since this specific point was never explicitly decided for satisfaction the way it was for severity and poll votes. Flagged as an inference, not a previously-confirmed decision.
+**Editable during the feedback window.** Preserve `createdAt` and update `updatedAt` when the member edits their rating. Recheck the reopen thresholds after each edit.
 
 ```prisma
 model NotFixedFlag {
@@ -1052,7 +1057,7 @@ model Report {
   @@index([issueId, status])
 }
 ```
-- **Narrows (not resolves) the still-open "does the admin see who reported it" question.** `reporterId` is always stored in the schema regardless of the answer — it's needed internally anyway (the one-report-per-person constraint below, and simple data integrity). The open question is purely whether the admin-facing query *exposes* this field — a presentation-layer decision, not a storage one.
+- Keep `reporterId` for the one-report-per-person constraint. Expose the filer identity only to the filer and omit it from moderation views and audit details visible to other members or admins.
 - `@@unique([issueId, reporterId])` — one report per person per issue, permanently. Unlike `JoinRequest`, **no** conditional-uniqueness trick to allow re-reporting after a dismissal — reports are moderation tooling, not a core recurring user journey the way joining is, so this simpler rule is a reasonable MVP scope choice, not an unexamined gap.
 
 **Un-hide (confirmed addition — fixes a real gap, Hide was never reversible before now):** any admin can un-hide a previously hidden issue. This flips `Issue.isHidden` back to `false` (logged as its own `AuditLog` entry), while the original `Report` row **stays permanently `HIDDEN`** — an immutable historical record of what was originally decided, never silently erased, consistent with the audit principle. Surfaced in the product via a **"Hidden" view within the Admin Panel's Reports tab** (listing currently hidden `Issue` rows with `isHidden = true`, each with an Un-hide action) — without this, the field would exist in the schema with no way to reach it.

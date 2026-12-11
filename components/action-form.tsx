@@ -2,14 +2,25 @@
 
 import { useActionState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { clearIssueDraft } from "@/lib/draft-storage";
 
 type Result = { error: string } | null;
 
-export function ActionForm({ action, children }: {
+export function ActionForm({ action, children, completedDraft, onSuccess }: {
   action: (state: Result, form: FormData) => Promise<Result>;
   children: ReactNode;
+  completedDraft?: { actorId: string; communityId: string };
+  onSuccess?: () => void;
 }) {
-  const [result, submit] = useActionState(action, null);
+  const trackedAction = async (state: Result, form: FormData) => {
+    const result = await action(state, form);
+    if (!result) {
+      if (completedDraft) clearIssueDraft(completedDraft.actorId, completedDraft.communityId);
+      onSuccess?.();
+    }
+    return result;
+  };
+  const [result, submit] = useActionState(completedDraft || onSuccess ? trackedAction : action, null);
   return (
     <form action={submit} className="grid gap-4">
       {children}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -8,20 +8,27 @@ import { authClient } from "@/lib/auth-client";
 type Mode = "login" | "signup" | "forgot" | "reset";
 
 const labels = {
-  login: { title: "Sign in", description: "Access your communities and follow reported issues.", submit: "Sign in" },
+  login: { title: "Sign in", description: "Report local issues and follow their progress with your community.", submit: "Sign in" },
   signup: { title: "Create an account", description: "Join a community to report and track local issues.", submit: "Create account" },
   forgot: { title: "Reset your password", description: "Enter your account email to request a reset link.", submit: "Send reset link" },
   reset: { title: "Choose a new password", description: "Use at least 8 characters.", submit: "Update password" },
 };
+const verificationReturn = "/login?verified=1&next=%2Fprofile%3Fwelcome%3D1";
+const subscribe = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
-export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
+export function AuthForm({ mode, token, destination = "/", googleEnabled = false, testEmail = false }: {
+  mode: Mode; token?: string; destination?: string; googleEnabled?: boolean; testEmail?: boolean;
+}) {
   const router = useRouter();
+  const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [unverified, setUnverified] = useState("");
   const copy = labels[mode];
-  const canUseGoogle = mode === "login" || mode === "signup";
+  const canUseGoogle = googleEnabled && (mode === "login" || mode === "signup");
 
   async function run(operation: () => Promise<void>) {
     setPending(true);
@@ -47,8 +54,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       if (mode === "login") {
         const { error } = await authClient.signIn.email({ email, password });
         if (!error) {
-          router.replace("/");
-          router.refresh();
+          router.replace(destination);
         } else if (error.code === "EMAIL_NOT_VERIFIED") {
           setUnverified(email);
           setError("Verify your email before signing in.");
@@ -58,7 +64,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       } else if (mode === "signup") {
         const name = String(fields.get("name") ?? "").trim();
         if (!name) return setError("Enter your name.");
-        const { error } = await authClient.signUp.email({ name, email, password, callbackURL: "/login?verified=1" });
+        const { error } = await authClient.signUp.email({ name, email, password, callbackURL: verificationReturn });
         if (error) return setError("Account creation failed. Check the details or try signing in.");
         setMessage("Check your inbox for a link to verify your email.");
       } else if (mode === "forgot") {
@@ -77,10 +83,11 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
     <>
       <h1 className="text-3xl font-bold tracking-tight">{copy.title}</h1>
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{copy.description}</p>
+      {testEmail && <p className="mt-3 text-sm text-[var(--muted)]">Email signup and password reset are currently available to the test account.</p>}
       {mode === "reset" && !token ? (
         <p className="mt-6">This link is invalid or expired. <Link className="text-link" href="/forgot-password">Request a new link</Link>.</p>
       ) : (
-        <form onSubmit={submit} className="mt-7 grid gap-4">
+        <form method="post" onSubmit={submit} className="mt-7 grid gap-4">
           {mode === "signup" && (
             <label className="form-field">Name<input name="name" autoComplete="name" required maxLength={100} /></label>
           )}
@@ -94,16 +101,16 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
             </label>
           )}
           {mode === "login" && <Link className="text-link justify-self-end text-sm" href="/forgot-password">Forgot password?</Link>}
-          <button className="button" disabled={pending} type="submit">{pending ? "Please wait…" : copy.submit}</button>
+          <button className="button" disabled={!ready || pending} type="submit">{pending ? "Please wait…" : copy.submit}</button>
         </form>
       )}
       {canUseGoogle && (
         <button
           className="button button-secondary mt-3 w-full"
-          disabled={pending}
+          disabled={!ready || pending}
           type="button"
           onClick={() => void run(async () => {
-            const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/" });
+            const { error } = await authClient.signIn.social({ provider: "google", callbackURL: destination });
             if (error) setError("Google sign-in is unavailable. Try again in a moment.");
           })}
         >Continue with Google</button>
@@ -112,7 +119,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       {message && <p role="status" className="mt-4 text-sm text-[var(--accent)]">{message}</p>}
       {unverified && (
         <button className="text-link mt-3 text-sm" disabled={pending} type="button" onClick={() => void run(async () => {
-          const { error } = await authClient.sendVerificationEmail({ email: unverified, callbackURL: "/login?verified=1" });
+          const { error } = await authClient.sendVerificationEmail({ email: unverified, callbackURL: verificationReturn });
           if (error) return setError("Could not resend the verification link. Try again in a moment.");
           setUnverified("");
           setMessage("Check your inbox for a new verification link.");

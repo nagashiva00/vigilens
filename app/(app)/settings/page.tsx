@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { getAuth } from "@/lib/auth";
@@ -16,7 +17,7 @@ export default async function SettingsPage() {
   return (
     <div className="max-w-2xl">
       <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-      <section className="mt-6 rounded-2xl border border-[var(--border)] bg-white p-5 sm:p-7">
+      <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
         <h2 className="font-semibold">Signed-in devices</h2>
         <ul className="mt-3 divide-y divide-[var(--border)]">
           {sessions.map((session) => (
@@ -30,6 +31,7 @@ export default async function SettingsPage() {
           ))}
         </ul>
       </section>
+      <Link href="/privacy" className="text-link mt-4 inline-flex min-h-11 items-center text-sm">Privacy policy</Link>
     </div>
   );
 }

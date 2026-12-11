@@ -25,10 +25,15 @@ const googleSchema = z.object({
 const resendSchema = z.object({
   RESEND_API_KEY: z.string().min(1),
   RESEND_FROM_EMAIL: z.email(),
+  RESEND_TEST_RECIPIENT: z.email().optional(),
+}).refine(({ RESEND_FROM_EMAIL, RESEND_TEST_RECIPIENT }) => {
+  return !RESEND_FROM_EMAIL.toLowerCase().endsWith("@resend.dev") || !!RESEND_TEST_RECIPIENT;
+}, {
+  path: ["RESEND_TEST_RECIPIENT"],
 });
 
-function parseEnv<T>(schema: z.ZodType<T>): T {
-  const result = schema.safeParse(process.env);
+function parseEnv<T>(schema: z.ZodType<T>, values: Record<string, string | undefined> = process.env): T {
+  const result = schema.safeParse(values);
   if (!result.success) {
     const keys = result.error.issues.map((issue) => issue.path.join("."));
     throw new Error(`Missing or invalid environment variables: ${keys.join(", ")}`);
@@ -37,11 +42,19 @@ function parseEnv<T>(schema: z.ZodType<T>): T {
 }
 
 export const databaseEnv = () => parseEnv(databaseSchema);
-export const authEnv = () => parseEnv(sessionSchema);
-export const mailEnv = () => parseEnv(resendSchema);
+export function authEnv() {
+  const { BETTER_AUTH_SECRET, BETTER_AUTH_URL, VERCEL_ENV, VERCEL_URL } = process.env;
+  const previewOrigin = VERCEL_ENV === "preview" && VERCEL_URL ? `https://${VERCEL_URL}` : undefined;
+  return parseEnv(sessionSchema, { BETTER_AUTH_SECRET, BETTER_AUTH_URL: BETTER_AUTH_URL || previewOrigin });
+}
+export const isAccountEmailTest = () => Boolean(process.env.RESEND_TEST_RECIPIENT?.trim());
+
+export function mailEnv() {
+  const { RESEND_API_KEY, RESEND_FROM_EMAIL, RESEND_TEST_RECIPIENT } = process.env;
+  return parseEnv(resendSchema, { RESEND_API_KEY, RESEND_FROM_EMAIL, RESEND_TEST_RECIPIENT: RESEND_TEST_RECIPIENT?.trim() || undefined });
+}
 
 export function googleEnv() {
-  const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = process.env;
-  if (!id && !secret && process.env.NODE_ENV === "development") return undefined;
-  return parseEnv(googleSchema);
+  const result = googleSchema.safeParse(process.env);
+  return result.success ? result.data : undefined;
 }

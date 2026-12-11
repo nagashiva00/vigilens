@@ -2,20 +2,24 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { after } from "next/server";
-import { authEnv, googleEnv, mailEnv } from "@/lib/env";
+import { authEnv, googleEnv } from "@/lib/env";
 import { getPrisma } from "@/lib/prisma";
 import { sendAccountEmail } from "@/lib/email";
+import { logger } from "@/lib/logger";
 
 function createAuth() {
   const env = authEnv();
   const google = googleEnv();
-  if (process.env.NODE_ENV === "production") mailEnv();
   return betterAuth({
     appName: "Vigilens",
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: prismaAdapter(getPrisma(), { provider: "postgresql" }),
     session: { cookieCache: { enabled: false } },
+    logger: {
+      level: "error",
+      log: () => logger.error({ context: "auth" }, "Authentication service failure"),
+    },
     advanced: {
       backgroundTasks: { handler: (task) => after(task) },
     },

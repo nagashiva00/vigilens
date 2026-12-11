@@ -15,7 +15,7 @@ export default function NewCommunityPage() {
     <div className="max-w-2xl">
       <Link className="text-link text-sm" href="/communities">Back to Communities</Link>
       <h1 className="mt-4 text-3xl font-bold tracking-tight">Create community</h1>
-      <div className="mt-6 rounded-2xl border border-[var(--border)] bg-white p-5 sm:p-7">
+      <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
         <ActionForm action={createCommunityAction}>
           <label className="form-field">Name<input name="name" required maxLength={100} /></label>
           <label className="form-field">Description <span className="font-normal text-[var(--muted)]">Optional</span><textarea name="description" rows={4} maxLength={1000} /></label>

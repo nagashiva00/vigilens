@@ -1,0 +1,2 @@
+ALTER TYPE "UploadPurpose" ADD VALUE 'COMMUNITY';
+ALTER TABLE "Community" ADD COLUMN "photoId" TEXT;

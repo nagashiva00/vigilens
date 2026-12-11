@@ -1,9 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { performAction as perform, type ActionResult as Result } from "@/lib/action-result";
 import { ActionError } from "@/lib/errors";
 import { getAuth } from "@/lib/auth";
 import { getSession } from "@/lib/session";
@@ -13,26 +12,11 @@ import {
 } from "@/lib/services/communities";
 import { communityDetails, inviteCode, joinNote, newCommunity } from "@/lib/validations/community";
 import { markNotificationRead } from "@/lib/services/notifications";
+import { updateProfile } from "@/lib/services/profile";
+import { recordId } from "@/lib/validations/issue";
 import {
-  changeCommunityRole, editCommunity, leaveCommunity, proposeDissolvePoll, removeMember, voteOnDissolvePoll,
+  changeCommunityRole, editCommunity, leaveCommunity, proposeDissolvePoll, removeMember, voteOnDissolvePoll, updateCommunityPhoto,
 } from "@/lib/services/governance";
-
-type Result = { error: string } | null;
-
-async function perform(transition: (userId: string) => Promise<string | void>): Promise<Result> {
-  const session = await getSession();
-  if (!session) return { error: "Your session has ended. Sign in to continue." };
-  try {
-    const destination = await transition(session.user.id);
-    revalidatePath("/", "layout");
-    if (destination) redirect(destination);
-    return null;
-  } catch (error) {
-    if (error instanceof ActionError) return { error: error.message };
-    if (error instanceof z.ZodError) return { error: error.issues[0]?.message ?? "Check the form and try again." };
-    throw error;
-  }
-}
 
 export async function createCommunityAction(_: Result, form: FormData) {
   return perform(async (userId) => {
@@ -80,9 +64,12 @@ export async function readNotificationAction(notificationId: string) {
 }
 
 export async function updateProfileAction(_: Result, form: FormData) {
-  return perform(async () => {
+  return perform(async (userId) => {
     const name = z.string().trim().min(1, "Enter a name.").max(100).parse(form.get("name"));
-    await getAuth().api.updateUser({ headers: await headers(), body: { name } });
+    const [id] = z.array(recordId).max(1).parse(form.getAll("uploadId"));
+    const photo = id ? { id, draftKey: z.uuid().parse(form.get("draftKey")) }
+      : form.get("removePhoto") === "on" ? null : undefined;
+    await updateProfile(userId, name, photo);
   });
 }
 
@@ -104,6 +91,14 @@ export async function editCommunityAction(communityId: string, _: Result, form: 
   return perform(async (userId) => editCommunity(userId, communityId, communityDetails.parse({
     name: form.get("name"), description: form.get("description"), typeTag: form.get("typeTag"),
   })));
+}
+
+export async function updateCommunityPhotoAction(communityId: string, _: Result, form: FormData) {
+  return perform(async (userId) => {
+    const [id] = z.array(recordId).max(1).parse(form.getAll("uploadId"));
+    if (!id && form.get("removePhoto") !== "on") throw new ActionError(400, "Choose a photo or select remove.");
+    await updateCommunityPhoto(userId, communityId, id ? { id, draftKey: z.uuid().parse(form.get("draftKey")) } : null);
+  });
 }
 
 function successorFrom(form: FormData) {
