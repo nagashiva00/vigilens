@@ -45,3 +45,11 @@ The daily Vercel job calls `/api/cron/daily` with a Bearer token from `CRON_SECR
 ## Hosted environments
 
 Use Vercel previews with isolated Neon branches and synthetic data. Apply committed migrations with `npm run db:deploy` to the intended database before testing the preview. Confirm the migration target separately for production and verify the reviewed build with the [release checks](./project-plan.md#build-sequence-and-handoff). Register each OAuth callback as `<BETTER_AUTH_URL>/api/auth/callback/google` and use a stable, registered preview origin for OAuth tests.
+
+Set the Sentry DSNs for server and browser error reporting. Configure `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` in the build environment for source map upload. Pino writes job and unexpected request failures to Vercel logs. Error reports retain stack locations and omit request data, exception messages, and local variables.
+
+Before a migration, confirm the target and its Neon recovery window. Rehearse recovery on an isolated branch and verify record counts, foreign keys, and Cloudinary references before switching traffic. For an app-only regression, roll back to the previous Vercel deployment after checking it still supports the database schema. Test `/api/health`, sign-in, a community read, and an authorized write after recovery.
+
+## Product metrics
+
+Run the read-only query against a current snapshot with `npx tsx scripts/product-metrics.mts 2026-12-01T00:00:00Z 2026-12-12T00:00:00Z 24`. Set `METRICS_DATABASE_URL` for a separate read connection. The cohort includes visible, unmerged issues created in the interval. The query counts issues that had enough time to meet the acknowledgment limit, distinct reporters with a second report in the cohort, and active communities whose current admins visited within 30 days. Resolution uses the first completed attempt. Satisfaction uses ratings on the latest attempt as of observation. An empty denominator or `null` means no data.
