@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { getAuth } from "@/lib/auth";
@@ -30,6 +31,7 @@ export default async function SettingsPage() {
           ))}
         </ul>
       </section>
+      <Link href="/privacy" className="text-link mt-4 inline-flex min-h-11 items-center text-sm">Privacy policy</Link>
     </div>
   );
 }

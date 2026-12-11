@@ -13,6 +13,18 @@ async function scan(page: Page) {
   expect(await page.locator("body").evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 }
 
+test("privacy policy is accessible from public account pages", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 });
+  for (const path of ["/login", "/signup"]) {
+    await page.goto(path);
+    await page.getByRole("link", { name: "Privacy policy", exact: true }).press("Enter");
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.getByRole("heading", { name: "Privacy policy", level: 1 })).toBeVisible();
+  }
+  await expect(page.getByRole("heading", { name: "Accounts and Google sign-in" })).toBeVisible();
+  await scan(page);
+});
+
 for (const width of [375, 768]) {
   test(`keyboard navigation and accessibility at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 820 });

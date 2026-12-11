@@ -8,7 +8,7 @@ import { authClient } from "@/lib/auth-client";
 type Mode = "login" | "signup" | "forgot" | "reset";
 
 const labels = {
-  login: { title: "Sign in", description: "Access your communities and follow reported issues.", submit: "Sign in" },
+  login: { title: "Sign in", description: "Report local issues and follow their progress with your community.", submit: "Sign in" },
   signup: { title: "Create an account", description: "Join a community to report and track local issues.", submit: "Create account" },
   forgot: { title: "Reset your password", description: "Enter your account email to request a reset link.", submit: "Send reset link" },
   reset: { title: "Choose a new password", description: "Use at least 8 characters.", submit: "Update password" },
