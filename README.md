@@ -36,7 +36,7 @@ npm run build
 
 Unit tests cover database health, poll and feedback thresholds, delay history, and return paths. The [plan’s testing section](./project-plan.md#10-testing) defines the additional real-database and browser coverage needed for release.
 
-Run `npx playwright install chromium` and `npm run test:e2e` with the local app running against synthetic data. The community workflow exercises separate administrator and member sessions at desktop and mobile sizes. For an isolated hosted preview, set `PLAYWRIGHT_TEST_BASE_URL` and `E2E_SEED_PASSWORD`.
+Run `npx playwright install chromium` and `npm run test:e2e` with the local app running against synthetic data. The community workflow exercises separate administrator and member sessions. The keyboard checks and accessibility scans run at 375 and 768 pixels. For an isolated hosted preview, set `PLAYWRIGHT_TEST_BASE_URL` and `E2E_SEED_PASSWORD`.
 
 To test local signup and password recovery without sending real email, set `VIGILENS_TEST_OUTBOX=generated/test-outbox` before starting the dev server. Use it with a loopback `BETTER_AUTH_URL` and synthetic `@vigilens.example` accounts. Delete the outbox after testing because the local files hold active verification and recovery links.
 
@@ -44,7 +44,9 @@ The daily Vercel job calls `/api/cron/daily` with a Bearer token from `CRON_SECR
 
 ## Hosted environments
 
-Use Vercel previews with isolated Neon branches and synthetic data. Apply committed migrations with `npm run db:deploy` to the intended database before testing the preview. Confirm the migration target separately for production and verify the reviewed build with the [release checks](./project-plan.md#build-sequence-and-handoff). Register each OAuth callback as `<BETTER_AUTH_URL>/api/auth/callback/google` and use a stable, registered preview origin for OAuth tests.
+Use Vercel previews with isolated Neon branches and synthetic data. The Vercel build runs `npm run db:deploy` before compiling. The migration URL from `DIRECT_URL` or `DATABASE_URL_UNPOOLED` must point to the same database as `DATABASE_URL`. Confirm the preview and production branch mappings before enabling deployments. Verify the reviewed build with the [release checks](./project-plan.md#build-sequence-and-handoff). Register each OAuth callback as `<BETTER_AUTH_URL>/api/auth/callback/google` and use a stable, registered preview origin for OAuth tests.
+
+Preview browser checks run from the Vercel GitHub success event for open pull requests in the repository. Set the GitHub repository variable `VERCEL_PROJECT_ID` and repository secrets `VIGILENS_PREVIEW_SEED_PASSWORD` and `VERCEL_AUTOMATION_BYPASS_SECRET`. Apply the migrations and seed the isolated preview database with the same synthetic password. For ordinary per-commit previews, the application uses Vercel’s exact deployment hostname when `BETTER_AUTH_URL` is absent. Set an explicit origin for the stable OAuth test deployment and for production.
 
 Set the Sentry DSNs for server and browser error reporting. Configure `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` in the build environment for source map upload. Pino writes job and unexpected request failures to Vercel logs. Error reports retain stack locations and omit request data, exception messages, and local variables.
 

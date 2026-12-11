@@ -1,0 +1,51 @@
+name: Preview browser checks
+
+on:
+  repository_dispatch:
+    types: [vercel.deployment.success]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  preview:
+    if: >-
+      github.event.sender.login == 'vercel[bot]' &&
+      github.event.client_payload.environment == 'preview' &&
+      github.event.client_payload.project.id == vars.VERCEL_PROJECT_ID
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the pull request for this deployment
+        id: pull_request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED_SHA: ${{ github.event.client_payload.git.sha }}
+        run: |
+          [[ "$DEPLOYED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/commits/$DEPLOYED_SHA/pulls" > "$RUNNER_TEMP/vigilens-pulls.json"
+          if jq -e --arg sha "$DEPLOYED_SHA" --arg repo "$GITHUB_REPOSITORY" 'any(.[]; .state == "open" and .head.sha == $sha and .head.repo.full_name == $repo)' "$RUNNER_TEMP/vigilens-pulls.json" > /dev/null; then
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.pull_request.outputs.run == 'true'
+        with:
+          ref: ${{ github.event.client_payload.git.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.pull_request.outputs.run == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.pull_request.outputs.run == 'true'
+        run: npm ci
+      - if: steps.pull_request.outputs.run == 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.pull_request.outputs.run == 'true'
+        env:
+          PLAYWRIGHT_TEST_BASE_URL: ${{ github.event.client_payload.url }}
+          E2E_SEED_PASSWORD: ${{ secrets.VIGILENS_PREVIEW_SEED_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          test -n "$PLAYWRIGHT_TEST_BASE_URL" && test -n "$E2E_SEED_PASSWORD" && test -n "$VERCEL_AUTOMATION_BYPASS_SECRET"
+          npm run test:e2e

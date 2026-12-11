@@ -27,8 +27,8 @@ const resendSchema = z.object({
   RESEND_FROM_EMAIL: z.email(),
 });
 
-function parseEnv<T>(schema: z.ZodType<T>): T {
-  const result = schema.safeParse(process.env);
+function parseEnv<T>(schema: z.ZodType<T>, values: Record<string, string | undefined> = process.env): T {
+  const result = schema.safeParse(values);
   if (!result.success) {
     const keys = result.error.issues.map((issue) => issue.path.join("."));
     throw new Error(`Missing or invalid environment variables: ${keys.join(", ")}`);
@@ -37,7 +37,11 @@ function parseEnv<T>(schema: z.ZodType<T>): T {
 }
 
 export const databaseEnv = () => parseEnv(databaseSchema);
-export const authEnv = () => parseEnv(sessionSchema);
+export function authEnv() {
+  const { BETTER_AUTH_SECRET, BETTER_AUTH_URL, VERCEL_ENV, VERCEL_URL } = process.env;
+  const previewOrigin = VERCEL_ENV === "preview" && VERCEL_URL ? `https://${VERCEL_URL}` : undefined;
+  return parseEnv(sessionSchema, { BETTER_AUTH_SECRET, BETTER_AUTH_URL: BETTER_AUTH_URL || previewOrigin });
+}
 export const mailEnv = () => parseEnv(resendSchema);
 
 export function googleEnv() {
