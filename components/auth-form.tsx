@@ -13,6 +13,7 @@ const labels = {
   forgot: { title: "Reset your password", description: "Enter your account email to request a reset link.", submit: "Send reset link" },
   reset: { title: "Choose a new password", description: "Use at least 8 characters.", submit: "Update password" },
 };
+const verificationReturn = "/login?verified=1&next=%2Fprofile%3Fwelcome%3D1";
 
 export function AuthForm({ mode, token, destination = "/" }: { mode: Mode; token?: string; destination?: string }) {
   const router = useRouter();
@@ -48,7 +49,6 @@ export function AuthForm({ mode, token, destination = "/" }: { mode: Mode; token
         const { error } = await authClient.signIn.email({ email, password });
         if (!error) {
           router.replace(destination);
-          router.refresh();
         } else if (error.code === "EMAIL_NOT_VERIFIED") {
           setUnverified(email);
           setError("Verify your email before signing in.");
@@ -58,7 +58,7 @@ export function AuthForm({ mode, token, destination = "/" }: { mode: Mode; token
       } else if (mode === "signup") {
         const name = String(fields.get("name") ?? "").trim();
         if (!name) return setError("Enter your name.");
-        const { error } = await authClient.signUp.email({ name, email, password, callbackURL: "/login?verified=1" });
+        const { error } = await authClient.signUp.email({ name, email, password, callbackURL: verificationReturn });
         if (error) return setError("Account creation failed. Check the details or try signing in.");
         setMessage("Check your inbox for a link to verify your email.");
       } else if (mode === "forgot") {
@@ -112,7 +112,7 @@ export function AuthForm({ mode, token, destination = "/" }: { mode: Mode; token
       {message && <p role="status" className="mt-4 text-sm text-[var(--accent)]">{message}</p>}
       {unverified && (
         <button className="text-link mt-3 text-sm" disabled={pending} type="button" onClick={() => void run(async () => {
-          const { error } = await authClient.sendVerificationEmail({ email: unverified, callbackURL: "/login?verified=1" });
+          const { error } = await authClient.sendVerificationEmail({ email: unverified, callbackURL: verificationReturn });
           if (error) return setError("Could not resend the verification link. Try again in a moment.");
           setUnverified("");
           setMessage("Check your inbox for a new verification link.");
