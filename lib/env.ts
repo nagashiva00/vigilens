@@ -45,7 +45,6 @@ export function authEnv() {
 export const mailEnv = () => parseEnv(resendSchema);
 
 export function googleEnv() {
-  const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret } = process.env;
-  if (!id && !secret && process.env.NODE_ENV === "development") return undefined;
-  return parseEnv(googleSchema);
+  const result = googleSchema.safeParse(process.env);
+  return result.success ? result.data : undefined;
 }

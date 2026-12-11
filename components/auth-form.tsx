@@ -18,7 +18,9 @@ const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
-export function AuthForm({ mode, token, destination = "/" }: { mode: Mode; token?: string; destination?: string }) {
+export function AuthForm({ mode, token, destination = "/", googleEnabled = false }: {
+  mode: Mode; token?: string; destination?: string; googleEnabled?: boolean;
+}) {
   const router = useRouter();
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const [pending, setPending] = useState(false);
@@ -26,7 +28,7 @@ export function AuthForm({ mode, token, destination = "/" }: { mode: Mode; token
   const [error, setError] = useState("");
   const [unverified, setUnverified] = useState("");
   const copy = labels[mode];
-  const canUseGoogle = mode === "login" || mode === "signup";
+  const canUseGoogle = googleEnabled && (mode === "login" || mode === "signup");
 
   async function run(operation: () => Promise<void>) {
     setPending(true);

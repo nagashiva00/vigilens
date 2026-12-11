@@ -43,9 +43,8 @@ export async function enforceRateLimit(policy: Policy, identifier: string) {
   if (!result.success) throw new ActionError(429, "Too many requests. Try again shortly.");
 }
 
-export async function rateLimitAuth(request: Request) {
-  const path = new URL(request.url).pathname.replace(/^\/api\/auth\//, "").replace(/\/$/, "");
-  if (!Object.hasOwn(authPaths, path)) return;
+export async function rateLimitAuth(request: Request, action: string) {
+  if (!Object.hasOwn(authPaths, action)) return;
   const ip = request.headers.get("x-vercel-forwarded-for")?.split(",", 1)[0]?.trim() || "unavailable";
-  await enforceRateLimit(authPaths[path], ip);
+  await enforceRateLimit(authPaths[action], ip);
 }

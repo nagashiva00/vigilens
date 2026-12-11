@@ -3,9 +3,23 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { authEnv, mailEnv } from "@/lib/env";
+import { ActionError } from "@/lib/errors";
+
+function localEmailOutbox() {
+  return process.env.NODE_ENV === "development" && !process.env.VERCEL && process.env.VIGILENS_TEST_OUTBOX;
+}
+
+export function requireAccountEmailDelivery() {
+  if (localEmailOutbox()) return;
+  try {
+    mailEnv();
+  } catch {
+    throw new ActionError(503, "Account email delivery is temporarily unavailable.");
+  }
+}
 
 export async function sendAccountEmail(to: string, link: string, purpose: "verify" | "reset") {
-  const localOutbox = process.env.NODE_ENV === "development" && !process.env.VERCEL && process.env.VIGILENS_TEST_OUTBOX;
+  const localOutbox = localEmailOutbox();
   if (localOutbox) {
     const origin = new URL(authEnv().BETTER_AUTH_URL);
     if (!["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) || new URL(link).origin !== origin.origin || !to.endsWith("@vigilens.example")) {

@@ -10,7 +10,7 @@ Use Node.js 24.24.0 and npm 11.21.3. Install the locked dependencies from the re
 npm ci
 ```
 
-Copy `.env.example` to `.env.local` and use the isolated Neon `dev` branch. Set `DATABASE_URL` to its pooled URL, `DIRECT_URL` to its direct URL, and `BETTER_AUTH_URL` to the exact local origin. Generate a unique session secret with at least 32 characters. Leave local Google credentials empty until you need to test Google sign-in. Registration and recovery email require Resend credentials and a verified sender. Hosted environments require separate session secrets, Google credentials, and mail settings.
+Copy `.env.example` to `.env.local` and use the isolated Neon `dev` branch. Set `DATABASE_URL` to its pooled URL, `DIRECT_URL` to its direct URL, and `BETTER_AUTH_URL` to the exact local origin. Generate a unique session secret with at least 32 characters. Leave local Google credentials empty until you need to test Google sign-in. Registration and recovery email require Resend credentials and a verified sender. Configure separate session secrets, Google credentials, and mail settings before running the hosted release checks. Existing verified users can sign in by password when Google or email delivery settings are incomplete.
 
 ```sh
 npm run db:generate
